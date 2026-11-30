@@ -4,6 +4,7 @@ import { PortableText } from "@portabletext/react";
 import { getProjectBySlug, getProjectSlugs, getAllProjects } from "@/lib/projects";
 import { projectWhatsAppUrl } from "@/lib/whatsapp";
 import type { PortableTextBlock } from "@/types/project";
+import BackButton from "@/components/ui/BackButton";
 import ProjectGallery from "@/components/proyectos/ProjectGallery";
 import ProjectKPIs from "@/components/proyectos/ProjectKPIs";
 import ProjectPabellones from "@/components/proyectos/ProjectPabellones";
@@ -89,6 +90,9 @@ export default async function ProyectoPage({ params }: Props) {
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-blav-black via-blav-black/50 to-transparent" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 md:pb-16 w-full">
+          <div className="mb-6">
+            <BackButton fallback="/proyectos" label="Volver a proyectos" />
+          </div>
           <span className="gold-label bg-white/10 text-gold border-gold/60 mb-4 inline-block">
             {project.categoria}
           </span>

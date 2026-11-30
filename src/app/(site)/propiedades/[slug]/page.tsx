@@ -5,6 +5,7 @@ import { getPropiedadBySlug, getPropiedadSlugs, getAllPropiedades } from "@/lib/
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import type { PortableTextBlock } from "@/types/project";
 import { TIPO_LABEL, TIPO_ICON, OPERACION_LABEL } from "@/types/propiedad";
+import BackButton from "@/components/ui/BackButton";
 import ProjectGallery from "@/components/proyectos/ProjectGallery";
 import ShareButtons from "@/components/proyectos/ShareButtons";
 import LeadForm from "@/components/ui/LeadForm";
@@ -108,6 +109,9 @@ export default async function PropiedadPage({ params }: Props) {
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-blav-black via-blav-black/50 to-transparent" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 md:pb-16 w-full">
+          <div className="mb-6">
+            <BackButton fallback="/propiedades" label="Volver a propiedades" />
+          </div>
           <div className="flex flex-wrap gap-2 mb-4">
             <span className="gold-label bg-white/10 text-gold border-gold/60">
               {TIPO_ICON[p.tipo]} {TIPO_LABEL[p.tipo]}

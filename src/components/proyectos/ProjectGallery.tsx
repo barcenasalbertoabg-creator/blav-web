@@ -77,9 +77,14 @@ export default function ProjectGallery({ images, alt }: Props) {
   const openBox = (i: number) => {
     stopAuto();
     setLightbox(i);
+    // Botón "atrás" del celular: que cierre el visor en vez de salir de la ficha.
+    if (!window.history.state?.blavVisor) {
+      window.history.pushState({ ...window.history.state, blavVisor: true }, "");
+    }
   };
 
-  const closeBox = useCallback(() => {
+  // Cierra el visor sin tocar el historial (lo usa el popstate).
+  const closeBoxState = useCallback(() => {
     setLightbox((cur) => {
       if (cur !== null) {
         setActive(cur);
@@ -88,6 +93,20 @@ export default function ProjectGallery({ images, alt }: Props) {
       return null;
     });
   }, [scrollTrackTo]);
+
+  // Cierre desde la X / Escape: quitar también la entrada del visor del historial.
+  const closeBox = useCallback(() => {
+    if (window.history.state?.blavVisor) window.history.back();
+    else closeBoxState();
+  }, [closeBoxState]);
+
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      if (!e.state?.blavVisor) closeBoxState();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [closeBoxState]);
 
   const boxGo = useCallback(
     (i: number) => {

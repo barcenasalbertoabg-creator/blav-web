@@ -1,6 +1,7 @@
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import WhatsAppFAB from "@/components/layout/WhatsAppFAB";
+import NavTracker from "@/components/layout/NavTracker";
 import AsistenteLauncher from "@/components/asistente/AsistenteLauncher";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
@@ -8,6 +9,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   const asistenteActivo = process.env.ASISTENTE_ENABLED === "true";
   return (
     <>
+      <NavTracker />
       <Navbar />
       <main>{children}</main>
       <Footer />
