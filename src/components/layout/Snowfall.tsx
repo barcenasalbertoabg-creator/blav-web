@@ -13,10 +13,13 @@ function crearSprite() {
   const ctx = c.getContext("2d");
   if (!ctx) return null;
   const g = ctx.createRadialGradient(tam / 2, tam / 2, 0, tam / 2, tam / 2, tam / 2);
+  // Núcleo blanco + contorno gris muy tenue para que el copo se vea también sobre fondos blancos.
+  // Sombreado gradual (no un aro marcado) para que se vea como bolita de nieve.
   g.addColorStop(0, "rgba(255,255,255,1)");
-  g.addColorStop(0.55, "rgba(255,255,255,1)");
-  g.addColorStop(0.8, "rgba(255,255,255,0.55)");
-  g.addColorStop(1, "rgba(255,255,255,0)");
+  g.addColorStop(0.3, "rgba(255,255,255,1)");
+  g.addColorStop(0.62, "rgba(218,224,232,1)");
+  g.addColorStop(0.82, "rgba(165,175,190,0.55)");
+  g.addColorStop(1, "rgba(165,175,190,0)");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, tam, tam);
   return c;
@@ -92,7 +95,7 @@ export default function Snowfall() {
         if (c.x < -10) c.x = ancho + 10;
         else if (c.x > ancho + 10) c.x = -10;
         // El sprite incluye el borde difuminado, así que se dibuja un poco más grande que el núcleo.
-        const s = c.d * 1.4;
+        const s = c.d * 1.6;
         ctx.globalAlpha = c.o;
         ctx.drawImage(sprite, c.x - s / 2, c.y - s / 2, s, s);
       }
