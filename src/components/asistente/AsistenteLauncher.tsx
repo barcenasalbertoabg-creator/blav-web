@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import SantaHat from "@/components/navidad/SantaHat";
 
 // El panel (y todo su JS) solo se descarga cuando el visitante lo abre.
 const cargarPanel = () => import("./AsistentePanel");
@@ -114,6 +115,7 @@ export default function AsistenteLauncher() {
         >
           IA
         </span>
+        <SantaHat style={{ left: "30%", top: "-13px", width: "26px" }} inclinacion={14} />
       </button>
 
       {montado && (

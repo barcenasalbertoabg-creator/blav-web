@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
+import SantaHat from "@/components/navidad/SantaHat";
 import Link from "next/link";
 import { defaultWhatsAppUrl } from "@/lib/whatsapp";
 import type { RespuestaAsistente } from "@/app/api/asistente/route";
@@ -357,15 +358,18 @@ export default function AsistentePanel({ abierto, onCerrar, contexto }: Props) {
         >
           <div className="mx-auto mb-2 h-1 w-10 rounded-full bg-white/30 md:hidden" aria-hidden="true" />
           <div className="flex items-center gap-2.5">
-            <Image
-              src="/images/asistente-blav.jpeg"
-              alt=""
-              width={40}
-              height={40}
-              sizes="40px"
-              draggable={false}
-              className="w-10 h-10 shrink-0 rounded-full object-cover object-[50%_30%] ring-2 ring-asis-gold select-none"
-            />
+            <span className="relative block shrink-0">
+              <Image
+                src="/images/asistente-blav.jpeg"
+                alt=""
+                width={40}
+                height={40}
+                sizes="40px"
+                draggable={false}
+                className="w-10 h-10 shrink-0 rounded-full object-cover object-[50%_30%] ring-2 ring-asis-gold select-none"
+              />
+              <SantaHat style={{ left: "8px", top: "-9px", width: "22px" }} inclinacion={12} />
+            </span>
             <div className="flex-1 min-w-0">
               <h2 id="asistente-titulo" className="text-[15px] font-semibold leading-tight truncate">
                 Asistente IA de BLAV

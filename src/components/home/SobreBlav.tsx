@@ -1,5 +1,6 @@
 import Image from "next/image";
 import AnimatedSection from "@/components/ui/AnimatedSection";
+import SantaHat from "@/components/navidad/SantaHat";
 
 export default function SobreBlav() {
   const waUrl =
@@ -24,6 +25,8 @@ export default function SobreBlav() {
                   priority
                 />
               </div>
+              {/* Gorrito de temporada sobre la cabeza (proporcional al tamaño de la foto) */}
+              <SantaHat style={{ left: "25%", top: "-14%", width: "42%" }} inclinacion={-10} />
             </div>
           </AnimatedSection>
 

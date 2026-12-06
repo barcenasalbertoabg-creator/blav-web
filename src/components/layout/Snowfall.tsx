@@ -1,15 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { enTemporada } from "@/lib/temporada";
 
-// Temporada: 1 de diciembre al 6 de enero (fecha local del navegador).
-function enTemporada(fecha = new Date()) {
-  const mes = fecha.getMonth(); // 0 = enero, 11 = diciembre
-  const dia = fecha.getDate();
-  return mes === 11 || (mes === 0 && dia <= 6);
+type Copo = { x: number; y: number; d: number; o: number; vy: number; fase: number; amp: number };
+
+// Sprite de un pompón con bordes suaves (radialGradient), se dibuja escalado para cada copo.
+function crearSprite() {
+  const tam = 64;
+  const c = document.createElement("canvas");
+  c.width = c.height = tam;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(tam / 2, tam / 2, 0, tam / 2, tam / 2, tam / 2);
+  g.addColorStop(0, "rgba(255,255,255,1)");
+  g.addColorStop(0.55, "rgba(255,255,255,1)");
+  g.addColorStop(0.8, "rgba(255,255,255,0.55)");
+  g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, tam, tam);
+  return c;
 }
-
-type Copo = { x: number; y: number; r: number; o: number; vy: number; fase: number; amp: number };
 
 export default function Snowfall() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -28,7 +39,8 @@ export default function Snowfall() {
     if (!activo) return;
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!canvas || !ctx) return;
+    const sprite = crearSprite();
+    if (!canvas || !ctx || !sprite) return;
 
     let ancho = 0;
     let alto = 0;
@@ -36,15 +48,18 @@ export default function Snowfall() {
     let raf = 0;
     let ultimo = 0;
 
-    const nuevoCopo = (yInicial?: number): Copo => ({
-      x: Math.random() * ancho,
-      y: yInicial ?? Math.random() * alto,
-      r: 0.5 + Math.random(), // radio 0.5–1.5 px → diámetro 1–3 px
-      o: 0.4 + Math.random() * 0.4,
-      vy: 15 + Math.random() * 25, // px por segundo: caída lenta
-      fase: Math.random() * Math.PI * 2,
-      amp: 0.3 + Math.random() * 0.6,
-    });
+    const nuevoCopo = (yInicial?: number): Copo => {
+      const d = 4 + Math.random() * 5; // diámetro 4–9 px
+      return {
+        x: Math.random() * ancho,
+        y: yInicial ?? Math.random() * alto,
+        d,
+        o: 0.6 + Math.random() * 0.35, // opacidad 0.6–0.95
+        vy: 14 + d * 2 + Math.random() * 10, // px/s: caída lenta, los grandes un poco más rápido
+        fase: Math.random() * Math.PI * 2,
+        amp: 0.4 + Math.random() * 0.7,
+      };
+    };
 
     const ajustar = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -56,7 +71,7 @@ export default function Snowfall() {
       canvas.style.height = `${alto}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const max = ancho < 768 ? 25 : 60;
+      const max = ancho < 768 ? 20 : 45;
       if (copos.length > max) copos = copos.slice(0, max);
       while (copos.length < max) copos.push(nuevoCopo());
       for (const c of copos) {
@@ -71,16 +86,17 @@ export default function Snowfall() {
       ctx.clearRect(0, 0, ancho, alto);
       for (const c of copos) {
         c.y += c.vy * dt;
-        c.fase += dt * 0.8;
-        c.x += Math.sin(c.fase) * c.amp * dt * 20;
-        if (c.y - c.r > alto) Object.assign(c, nuevoCopo(-5));
-        if (c.x < -5) c.x = ancho + 5;
-        else if (c.x > ancho + 5) c.x = -5;
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255,255,255,${c.o})`;
-        ctx.fill();
+        c.fase += dt * 0.7;
+        c.x += Math.sin(c.fase) * c.amp * dt * 22;
+        if (c.y - c.d > alto) Object.assign(c, nuevoCopo(-10));
+        if (c.x < -10) c.x = ancho + 10;
+        else if (c.x > ancho + 10) c.x = -10;
+        // El sprite incluye el borde difuminado, así que se dibuja un poco más grande que el núcleo.
+        const s = c.d * 1.4;
+        ctx.globalAlpha = c.o;
+        ctx.drawImage(sprite, c.x - s / 2, c.y - s / 2, s, s);
       }
+      ctx.globalAlpha = 1;
       raf = requestAnimationFrame(dibujar);
     };
 

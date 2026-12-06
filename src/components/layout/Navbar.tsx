@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import SantaHat from "@/components/navidad/SantaHat";
 
 const links = [
   { href: "/", label: "Inicio" },
@@ -37,7 +38,7 @@ export default function Navbar() {
     >
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16 md:h-20">
         {/* Logo */}
-        <Link href="/" className="flex items-center">
+        <Link href="/" className="relative flex items-center">
           <Image
             src="/images/logo-blav.png"
             alt="BLAV Bienes Raíces"
@@ -46,6 +47,7 @@ export default function Navbar() {
             className="h-10 w-auto object-contain"
             priority
           />
+          <SantaHat className="-top-3 -left-3 w-7" inclinacion={-22} />
         </Link>
 
         {/* Desktop menu */}
