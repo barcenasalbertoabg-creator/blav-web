@@ -3,6 +3,7 @@ import Footer from "@/components/layout/Footer";
 import WhatsAppFAB from "@/components/layout/WhatsAppFAB";
 import NavTracker from "@/components/layout/NavTracker";
 import AsistenteLauncher from "@/components/asistente/AsistenteLauncher";
+import SnowfallLoader from "@/components/layout/SnowfallLoader";
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   // ASISTENTE_ENABLED=false apaga el botón (y la API responde 503) sin tocar código.
@@ -15,6 +16,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
       <Footer />
       {asistenteActivo && <AsistenteLauncher />}
       <WhatsAppFAB />
+      <SnowfallLoader />
     </>
   );
 }
