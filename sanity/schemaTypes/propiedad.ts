@@ -170,7 +170,7 @@ export const propiedadType = defineType({
       title: "Galería de fotos (opcional)",
       type: "array",
       group: "media",
-      description: "Mínimo recomendado: 5 fotos. Máximo: 20.",
+      description: "Mínimo recomendado: 5 fotos. Máximo: 30.",
       of: [
         defineArrayMember({
           type: "image",
@@ -181,7 +181,7 @@ export const propiedadType = defineType({
           ],
         }),
       ],
-      validation: (R) => R.max(20),
+      validation: (R) => R.max(30),
     }),
 
     // ── DETALLES ──────────────────────────────────────────────────
