@@ -33,6 +33,7 @@ export default function Footer() {
                 { href: "/proyectos", label: "Proyectos" },
                 { href: "/nosotros", label: "Nosotros" },
                 { href: "/contacto", label: "Contacto" },
+                { href: "/aviso-de-privacidad", label: "Aviso de privacidad" },
               ].map(({ href, label }) => (
                 <li key={href}>
                   <Link
