@@ -119,7 +119,7 @@ export default async function ArticuloPage({ params }: Props) {
           <div className="flex items-center gap-3 mb-6">
             <Link
               href="/blog"
-              className="inline-flex items-center gap-2 rounded-full border border-gold/60 px-4 py-2 font-sans text-sm text-gold hover:bg-gold hover:text-blav-black transition-colors"
+              className="inline-flex items-center gap-2 rounded-full border border-gold-pale/60 px-4 py-2 font-sans text-sm text-gold-pale hover:bg-gold-pale hover:text-blav-black transition-colors"
             >
               <span aria-hidden>←</span> Blog
             </Link>
@@ -212,6 +212,15 @@ export default async function ArticuloPage({ params }: Props) {
             </a>
           </div>
         </AnimatedSection>
+
+        <div className="mt-10 text-center">
+          <Link
+            href="/blog"
+            className="inline-flex items-center gap-2 font-sans text-sm text-gold hover:text-blav-black transition-colors"
+          >
+            <span aria-hidden>←</span> Ver todos los artículos
+          </Link>
+        </div>
       </div>
 
       {/* Artículos relacionados */}
