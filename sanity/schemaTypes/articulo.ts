@@ -77,6 +77,13 @@ export const articuloType = defineType({
       group: "info",
     }),
     defineField({
+      name: "videoYoutube",
+      title: "Video de YouTube (ID o link)",
+      type: "string",
+      group: "contenido",
+      description: "Se muestra arriba del texto y se reproduce dentro de la página.",
+    }),
+    defineField({
       name: "contenido",
       title: "Contenido",
       type: "array",

@@ -20,6 +20,7 @@ export interface Articulo {
   imagen_portada: string;
   fecha: string;
   tiempo_lectura: number;
+  video_youtube?: string | null;
   contenido: PortableTextBlock[] | string | null;
   seo: {
     titulo: string;

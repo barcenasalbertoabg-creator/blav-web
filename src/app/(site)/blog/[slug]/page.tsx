@@ -95,6 +95,10 @@ export default async function ArticuloPage({ params }: Props) {
   if (!articulo) notFound();
 
   const isPortableText = Array.isArray(articulo.contenido);
+  const ytId = articulo.video_youtube
+    ? (articulo.video_youtube.match(/(?:shorts\/|youtu\.be\/|v=|embed\/)([A-Za-z0-9_-]{11})/)?.[1] ??
+      (/^[A-Za-z0-9_-]{11}$/.test(articulo.video_youtube.trim()) ? articulo.video_youtube.trim() : null))
+    : null;
   const relacionados = todos.filter((a) => a.slug !== articulo.slug).slice(0, 2);
 
   const waUrl =
@@ -137,7 +141,7 @@ export default async function ArticuloPage({ params }: Props) {
       </section>
 
       {/* Imagen portada */}
-      {articulo.imagen_portada && (
+      {articulo.imagen_portada && !ytId && (
         <div className="relative aspect-[21/9] max-h-96 overflow-hidden bg-blav-gray">
           <Image
             src={articulo.imagen_portada}
@@ -156,6 +160,19 @@ export default async function ArticuloPage({ params }: Props) {
           <p className="font-sans text-lg text-blav-grayMid leading-relaxed mb-8 border-l-2 border-gold pl-5">
             {articulo.descripcion_corta}
           </p>
+
+          {ytId && (
+            <div className="mx-auto mb-10 w-full max-w-[340px] aspect-[9/16] overflow-hidden shadow-lg border border-blav-gray bg-black">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${ytId}?rel=0`}
+                title={articulo.titulo}
+                className="w-full h-full"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                loading="lazy"
+              />
+            </div>
+          )}
 
           {articulo.contenido && (
             <div className="prose-none">

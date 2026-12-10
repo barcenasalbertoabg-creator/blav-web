@@ -155,6 +155,7 @@ const ARTICULO_FIELDS = `
   "imagenPortadaRaw": imagenPortada ${IMAGE_FIELDS},
   fecha,
   "tiempo_lectura": tiempoLectura,
+  "video_youtube": videoYoutube,
   contenido,
   "seo": seo{
     titulo,
@@ -164,7 +165,7 @@ const ARTICULO_FIELDS = `
 `;
 
 export const ALL_ARTICULOS_QUERY = `
-  *[_type == "articulo"] | order(fecha desc) {
+  *[_type == "articulo" && (!defined(fecha) || dateTime(fecha + "T20:00:00Z") <= now())] | order(fecha desc) {
     ${ARTICULO_FIELDS}
   }
 `;
