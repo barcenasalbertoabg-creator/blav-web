@@ -61,10 +61,17 @@ const comparativa = [
 ];
 
 const ejemplos = [
-  { src: "/images/ovc-portada.svg", caption: "Portada del documento" },
-  { src: "/images/ovc-comparables.svg", caption: "Tabla de comparables" },
-  { src: "/images/ovc-grafica.svg", caption: "Gráfica de posicionamiento" },
+  { src: "/images/ovc/ovc-portada.webp", caption: "Portada y rango de valor" },
+  { src: "/images/ovc/ovc-ficha.webp", caption: "Metodología y ficha del inmueble" },
+  { src: "/images/ovc/ovc-comparables.webp", caption: "Análisis de zona y comparables" },
+  { src: "/images/ovc/ovc-estadistica.webp", caption: "Estadística y gráficas del mercado" },
+  { src: "/images/ovc/ovc-homologacion.webp", caption: "Homologación y ajustes" },
+  { src: "/images/ovc/ovc-valoracion.webp", caption: "Valoración y estrategia de precio" },
 ];
+
+const FORM_OVC =
+  "https://docs.google.com/forms/d/e/1FAIpQLSenRxUKG0CsSTJ5l0Lv3-EWMhkN-_leOCfIHonGsEbpsmn-KA/viewform";
+const YT_OVC = "8u84dbHYiXM";
 
 export default function OpinionDeValorPage() {
   return (
@@ -222,7 +229,7 @@ export default function OpinionDeValorPage() {
             </h2>
           </AnimatedSection>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
             {ejemplos.map(({ src, caption }, i) => (
               <AnimatedSection key={caption} delay={i * 0.1}>
                 <div className="flex flex-col gap-3">
@@ -239,6 +246,47 @@ export default function OpinionDeValorPage() {
               </AnimatedSection>
             ))}
           </div>
+          <p className="font-sans text-xs text-blav-grayMid text-center mt-8">
+            Ejemplo real de una OVC de BLAV · datos del cliente y cifras protegidos
+          </p>
+        </div>
+      </section>
+
+      {/* ─── BLOQUE 5B — VIDEO ─── */}
+      <section className="py-20 md:py-28 bg-blav-gray">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 grid md:grid-cols-2 gap-10 items-center">
+          <AnimatedSection>
+            <p className="font-sans text-xs tracking-[0.3em] uppercase text-gold mb-3">
+              En 1 minuto
+            </p>
+            <h2 className="font-display text-3xl md:text-4xl text-blav-black leading-tight mb-5">
+              Cómo llegamos al precio de tu propiedad
+            </h2>
+            <p className="font-sans text-blav-grayMid leading-relaxed mb-8">
+              Comparamos, ajustamos y descartamos lo que no se parece a tu propiedad. Al final
+              recibes un rango de valor explicado número por número.
+            </p>
+            <a
+              href={FORM_OVC}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block bg-blav-navy text-white font-sans text-sm tracking-wide px-7 py-4 hover:opacity-90 transition"
+            >
+              Solicitar mi OVC · formulario de 8 min
+            </a>
+          </AnimatedSection>
+          <AnimatedSection delay={0.15}>
+            <div className="mx-auto w-full max-w-[320px] aspect-[9/16] overflow-hidden shadow-lg border border-blav-gray/60 bg-black">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${YT_OVC}?rel=0`}
+                title="Opinión de Valor Comercial BLAV"
+                className="w-full h-full"
+                allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                loading="lazy"
+              />
+            </div>
+          </AnimatedSection>
         </div>
       </section>
 
