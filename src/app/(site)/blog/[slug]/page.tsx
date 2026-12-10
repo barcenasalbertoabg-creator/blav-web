@@ -7,6 +7,7 @@ import { getAllArticulos, getArticuloBySlug, getArticuloSlugs } from "@/lib/arti
 import { CATEGORIA_LABEL } from "@/types/articulo";
 import type { PortableTextBlock } from "@/types/project";
 import AnimatedSection from "@/components/ui/AnimatedSection";
+import BackButton from "@/components/ui/BackButton";
 
 export const revalidate = 60;
 
@@ -116,12 +117,12 @@ export default async function ArticuloPage({ params }: Props) {
         )}
         <div className="absolute inset-0 bg-gradient-to-b from-blav-black/80 to-blav-black" />
         <div className="relative max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="mb-6">
+            <BackButton fallback="/blog" label="Volver al blog" />
+          </div>
           <div className="flex items-center gap-3 mb-6">
-            <Link
-              href="/blog"
-              className="inline-flex items-center gap-2 rounded-full border border-gold-pale/60 px-4 py-2 font-sans text-sm text-gold-pale hover:bg-gold-pale hover:text-blav-black transition-colors"
-            >
-              <span aria-hidden>←</span> Blog
+            <Link href="/blog" className="font-sans text-xs text-white/40 hover:text-gold transition-colors">
+              Blog
             </Link>
             <span className="text-white/20">›</span>
             <span className="font-sans text-xs text-gold">
