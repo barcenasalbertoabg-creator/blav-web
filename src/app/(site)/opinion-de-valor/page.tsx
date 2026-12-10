@@ -55,7 +55,7 @@ const cards = [
 const comparativa = [
   { label: "Objetivo", ovc: "Precio de mercado", avaluo: "Valor fiscal / legal" },
   { label: "Validez legal", ovc: "No aplica", avaluo: "Sí" },
-  { label: "Costo", ovc: "$750 – $1,000", avaluo: "$3,000 – $8,000+" },
+  { label: "Costo", ovc: "$499", avaluo: "$3,000 – $8,000+" },
   { label: "Tiempo", ovc: "48 – 72 hrs", avaluo: "5 – 15 días hábiles" },
   { label: "¿Para qué sirve?", ovc: "Vender / rentar", avaluo: "Hipotecas / trámites legales" },
 ];
@@ -185,11 +185,11 @@ export default function OpinionDeValorPage() {
                 Precio del servicio
               </p>
               <p className="font-display text-7xl md:text-8xl text-blav-black font-semibold leading-none mb-4">
-                $750
+                $499
                 <span className="font-sans text-xl text-blav-grayMid ml-2 font-normal">MXN</span>
               </p>
               <span className="inline-block bg-gold/10 border border-gold text-gold font-sans text-xs tracking-widest uppercase px-3 py-1">
-                Precio de lanzamiento · Después $1,000
+                Precio por inmueble · PDF completo
               </span>
             </AnimatedSection>
 
