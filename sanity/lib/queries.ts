@@ -165,7 +165,7 @@ const ARTICULO_FIELDS = `
 `;
 
 export const ALL_ARTICULOS_QUERY = `
-  *[_type == "articulo" && (!defined(fecha) || dateTime(fecha + "T20:00:00Z") <= now())] | order(fecha desc) {
+  *[_type == "articulo" && (!defined(fecha) || dateTime(fecha + "T20:00:00Z") <= dateTime(now()))] | order(fecha desc) {
     ${ARTICULO_FIELDS}
   }
 `;
