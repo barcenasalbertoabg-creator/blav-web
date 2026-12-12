@@ -30,6 +30,8 @@ export default function Footer() {
             <ul className="space-y-2">
               {[
                 { href: "/", label: "Inicio" },
+                { href: "/propiedades", label: "Propiedades" },
+                { href: "/propiedades/cerradas", label: "Operaciones cerradas" },
                 { href: "/proyectos", label: "Proyectos" },
                 { href: "/nosotros", label: "Nosotros" },
                 { href: "/contacto", label: "Contacto" },

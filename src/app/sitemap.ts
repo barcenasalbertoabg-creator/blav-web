@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const estaticas = [
     { path: "", priority: 1 },
     { path: "/propiedades", priority: 0.9 },
+    { path: "/propiedades/cerradas", priority: 0.5 },
     { path: "/proyectos", priority: 0.8 },
     { path: "/opinion-de-valor", priority: 0.8 },
     { path: "/vende-tu-propiedad", priority: 0.8 },

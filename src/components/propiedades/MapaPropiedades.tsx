@@ -8,6 +8,7 @@ import { TIPO_LABEL, OPERACION_LABEL } from "@/types/propiedad";
 
 interface Props {
   propiedades: Propiedad[];
+  alto?: string; // clases de altura de Tailwind
 }
 
 // Centro por defecto: Querétaro capital.
@@ -34,7 +35,7 @@ function precioTexto(p: Propiedad): string {
   return p.operacion === "renta" ? `${v} / mes` : v;
 }
 
-export default function MapaPropiedades({ propiedades }: Props) {
+export default function MapaPropiedades({ propiedades, alto = "h-[520px]" }: Props) {
   const conCoord = propiedades.filter(
     (p) => p.ubicacion?.coordenadas?.lat != null && p.ubicacion?.coordenadas?.lng != null,
   );
@@ -58,7 +59,7 @@ export default function MapaPropiedades({ propiedades }: Props) {
 
   return (
     <div>
-      <div className="h-[520px] w-full border border-blav-gray relative z-0">
+      <div className={`${alto} w-full border border-blav-gray relative z-0`}>
         <MapContainer center={centro} zoom={puntos.length ? 12 : 11} scrollWheelZoom={false} className="h-full w-full">
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -102,7 +103,7 @@ export default function MapaPropiedades({ propiedades }: Props) {
       </div>
       <p className="font-sans text-xs text-blav-grayMid text-center mt-3">
         Ubicaciones aproximadas.
-        {sinCoord > 0 && ` ${sinCoord} ${sinCoord === 1 ? "propiedad aún no aparece" : "propiedades aún no aparecen"} en el mapa; puedes verlas en la vista de lista.`}
+        {sinCoord > 0 && ` ${sinCoord} ${sinCoord === 1 ? "propiedad aún no aparece" : "propiedades aún no aparecen"} en el mapa.`}
       </p>
     </div>
   );

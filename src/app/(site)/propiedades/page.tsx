@@ -12,7 +12,10 @@ export const metadata: Metadata = {
 };
 
 export default async function PropiedadesPage() {
-  const propiedades = await getAllPropiedades();
+  const todas = await getAllPropiedades();
+  // El catálogo muestra solo lo que se puede visitar hoy; lo vendido/rentado
+  // vive en /propiedades/cerradas.
+  const propiedades = todas.filter((p) => p.estado === "disponible" || p.estado === "reservado");
   const tipos = Array.from(new Set(propiedades.map((p) => p.tipo)));
 
   return (

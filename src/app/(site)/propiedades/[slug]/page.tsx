@@ -131,6 +131,19 @@ export default async function PropiedadPage({ params }: Props) {
         </div>
       </section>
 
+      {/* Aviso para propiedades ya cerradas */}
+      {(p.estado === "vendido" || p.estado === "rentado" || p.estado === "cerrado") && (
+        <section className="bg-gold/15 border-b border-gold/40">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="font-sans text-sm text-blav-black">
+              <strong>{p.estado === "vendido" ? "Esta propiedad ya se vendió." : p.estado === "rentado" ? "Esta propiedad ya se rentó." : "Esta propiedad ya no está disponible."}</strong>{" "}
+              Tenemos opciones parecidas disponibles.
+            </p>
+            <a href={`/propiedades?operacion=${p.operacion}`} className="btn-gold">Ver disponibles</a>
+          </div>
+        </section>
+      )}
+
       {/* Specs rápidos */}
       {specs.length > 0 && (
         <section className="border-b border-blav-gray">
