@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { getPropiedadSlugs } from "@/lib/propiedades";
 import { getProjectSlugs } from "@/lib/projects";
 import { getArticuloSlugs } from "@/lib/articulos";
+import { LANDINGS } from "@/lib/landings";
 
 const BASE = "https://blav.com.mx";
 
@@ -13,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "", priority: 1 },
     { path: "/propiedades", priority: 0.9 },
     { path: "/propiedades/cerradas", priority: 0.5 },
+    ...LANDINGS.map((l) => ({ path: `/${l.slug}`, priority: 0.9 })),
     { path: "/proyectos", priority: 0.8 },
     { path: "/opinion-de-valor", priority: 0.8 },
     { path: "/vende-tu-propiedad", priority: 0.8 },

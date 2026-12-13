@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { zonaDe, normalizarTexto } from "@/lib/zonas";
+import { landingDePropiedad } from "@/lib/landings";
 import { notFound } from "next/navigation";
 import { PortableText } from "@portabletext/react";
 import { getPropiedadBySlug, getPropiedadSlugs, getAllPropiedades } from "@/lib/propiedades";
@@ -26,7 +28,15 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getPropiedadBySlug(params.slug);
   if (!p) return {};
-  const title = p.seo.titulo || p.titulo;
+  // Título con lo que la gente escribe en Google: tipo + operación + zona.
+  const zona = zonaDe(p);
+  const lugar = zona === "Otras zonas" ? p.ubicacion?.ciudad || "Querétaro" : zona;
+  const op = p.operacion === "renta" ? "en renta" : p.operacion === "preventa" ? "en preventa" : "en venta";
+  const precio = p.mostrar_precio && p.precio ? ` · $${p.precio.toLocaleString("es-MX")}${p.operacion === "renta" ? "/mes" : ""}` : "";
+  const base = p.seo.titulo || p.titulo;
+  const title = normalizarTexto(base).includes(normalizarTexto(lugar)) && normalizarTexto(base).includes(op.split(" ")[1])
+    ? base
+    : `${TIPO_LABEL[p.tipo]} ${op} en ${lugar}${lugar === "Querétaro" ? "" : ", Querétaro"}${precio}`;
   const description = p.seo.descripcion || p.descripcion_corta;
   const image = p.seo.og_imagen || p.imagen_portada;
   return {
@@ -85,6 +95,36 @@ export default async function PropiedadPage({ params }: Props) {
   const waUrl = buildWhatsAppUrl(p.whatsapp_mensaje);
   const pageUrl = `https://blav.com.mx/propiedades/${p.slug}`;
   const isPortableText = Array.isArray(p.descripcion_larga);
+  const landing = landingDePropiedad(p);
+  const listingJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "RealEstateListing",
+    name: p.titulo,
+    url: pageUrl,
+    description: p.seo.descripcion || p.descripcion_corta,
+    image: [p.imagen_portada, ...(p.imagenes || [])].filter(Boolean).slice(0, 6),
+    offers:
+      p.mostrar_precio && p.precio
+        ? {
+            "@type": "Offer",
+            price: p.precio,
+            priceCurrency: p.moneda === "USD" ? "USD" : "MXN",
+            businessFunction: p.operacion === "renta" ? "http://purl.org/goodrelations/v1#LeaseOut" : "http://purl.org/goodrelations/v1#Sell",
+          }
+        : undefined,
+    about: {
+      "@type": p.tipo === "departamento" ? "Apartment" : p.tipo === "casa" ? "SingleFamilyResidence" : "Place",
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: zonaDe(p) === "Otras zonas" ? p.ubicacion?.ciudad || "Querétaro" : zonaDe(p),
+        addressRegion: "Querétaro",
+        addressCountry: "MX",
+      },
+      ...(p.recamaras != null ? { numberOfRooms: p.recamaras } : {}),
+      ...(p.superficie != null ? { floorSize: { "@type": "QuantitativeValue", value: p.superficie, unitCode: "MTK" } } : {}),
+    },
+    provider: { "@id": "https://blav.com.mx/#inmobiliaria" },
+  };
 
   const specs = [
     p.recamaras != null && { label: "Recámaras", valor: String(p.recamaras) },
@@ -99,6 +139,7 @@ export default async function PropiedadPage({ params }: Props) {
 
   return (
     <div className="pt-16 md:pt-20">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(listingJsonLd) }} />
       {/* Hero */}
       <section className="relative bg-blav-black min-h-[50vh] md:min-h-[60vh] flex items-end overflow-hidden">
         {p.imagen_portada && (
@@ -127,6 +168,11 @@ export default async function PropiedadPage({ params }: Props) {
             <p className="font-sans text-white/60 text-sm tracking-wide">
               {p.ubicacion?.zona} {p.ubicacion?.zona && p.ubicacion?.ciudad ? "·" : ""} {p.ubicacion?.ciudad}
             </p>
+          )}
+          {landing && (
+            <a href={`/${landing.slug}`} className="inline-block mt-3 font-sans text-xs text-gold underline underline-offset-4">
+              Ver más: {landing.h1.toLowerCase()}
+            </a>
           )}
         </div>
       </section>

@@ -1,3 +1,4 @@
+import { LANDINGS } from "@/lib/landings";
 import Link from "next/link";
 
 export default function Footer() {
@@ -43,6 +44,18 @@ export default function Footer() {
                     className="font-sans text-sm text-white/60 hover:text-white transition-colors"
                   >
                     {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <h4 className="font-sans text-xs tracking-widest uppercase text-gold mt-6 mb-3">
+              Búsquedas
+            </h4>
+            <ul className="space-y-2">
+              {LANDINGS.map((l) => (
+                <li key={l.slug}>
+                  <Link href={`/${l.slug}`} className="font-sans text-sm text-white/60 hover:text-gold transition-colors">
+                    {l.h1}
                   </Link>
                 </li>
               ))}

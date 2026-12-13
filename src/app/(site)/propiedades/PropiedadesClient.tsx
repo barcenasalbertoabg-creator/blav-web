@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import type { Propiedad } from "@/types/propiedad";
 import { TIPO_LABEL } from "@/types/propiedad";
 import PropiedadCard from "@/components/propiedades/PropiedadCard";
@@ -53,14 +52,19 @@ const selectCls =
   "font-sans text-sm border border-blav-black/20 px-3 py-2.5 bg-white focus:outline-none focus:border-gold w-full";
 
 export default function PropiedadesClient({ propiedades, tipos }: Props) {
-  const searchParams = useSearchParams();
-  const categoriaParam = searchParams.get("categoria");
-  const opParam = searchParams.get("operacion");
-
+  // Los filtros de la URL (?operacion=renta, ?categoria=comercial) se leen
+  // después de cargar: así el servidor entrega el catálogo completo en el HTML
+  // y Google puede leer y seguir todas las propiedades.
+  const [categoriaParam, setCategoriaParam] = useState<string | null>(null);
   const [activeTipo, setActiveTipo] = useState("Todos");
-  const [activeOp, setActiveOp] = useState(
-    opParam && OPERACIONES.some((o) => o.valor === opParam) ? opParam : "Todos",
-  );
+  const [activeOp, setActiveOp] = useState("Todos");
+
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const op = sp.get("operacion");
+    if (op && OPERACIONES.some((o) => o.valor === op)) setActiveOp(op);
+    setCategoriaParam(sp.get("categoria"));
+  }, []);
   const [zona, setZona] = useState("Todas");
   const [texto, setTexto] = useState("");
   const [rango, setRango] = useState("");
