@@ -23,10 +23,10 @@ const COMERCIAL: TipoPropiedad[] = ["local", "oficina", "bodega"];
 export const LANDINGS: Landing[] = [
   {
     slug: "casas-en-renta-ciudad-meseta",
-    h1: "Casas en renta en Ciudad Meseta",
-    titulo: "Casas en renta en Ciudad Meseta, Querétaro",
+    h1: "Casas en renta en Meseta",
+    titulo: "Casas en renta en Meseta (Ciudad Meseta), Querétaro",
     descripcion:
-      "Casas y departamentos en renta en Ciudad Meseta (Meseta de Altta Homes, Payunia, Piamonte, Privalto). Fotos, precio y requisitos. Agenda tu visita con BLAV.",
+      "Casas y departamentos en renta en Meseta: Ciudad Meseta (Meseta de Altta Homes, Payunia, Piamonte, Privalto). Fotos, precio y requisitos. Agenda tu visita con BLAV.",
     intro: [
       "Si buscas casa en renta en Meseta, aquí están las que BLAV tiene disponibles hoy en Ciudad Meseta, frente a Sonterra: fraccionamientos con acceso controlado y amenidades, a minutos de Querétaro.",
       "Cada ficha trae fotos reales, precio, distribución y requisitos. Escríbenos y te decimos qué casa se ajusta a tu presupuesto y cuándo la puedes visitar.",
@@ -36,6 +36,7 @@ export const LANDINGS: Landing[] = [
     tipos: RESIDENCIAL,
     palabras: [
       "casa en renta Meseta",
+      "casa en renta en Meseta Querétaro",
       "casas en renta Ciudad Meseta",
       "renta Meseta de Altta Homes",
       "casa en renta Payunia",
@@ -45,11 +46,32 @@ export const LANDINGS: Landing[] = [
     whatsapp: "Hola, busco casa en renta en Ciudad Meseta.",
   },
   {
-    slug: "casas-en-venta-ciudad-meseta",
-    h1: "Casas en venta en Ciudad Meseta",
-    titulo: "Casas en venta en Ciudad Meseta, Querétaro",
+    slug: "departamentos-en-renta-meseta",
+    h1: "Departamentos en renta en Meseta",
+    titulo: "Departamentos en renta en Meseta (Ciudad Meseta), Querétaro",
     descripcion:
-      "Casas en venta y preventa en Ciudad Meseta (Meseta de Altta Homes, Payunia, Piamonte, Privalto). Contado, Infonavit o crédito bancario. Asesoría BLAV.",
+      "Depas y departamentos en renta en Meseta: Ciudad Meseta (Tíbet, Piamonte y más). Planta baja, planta alta y amueblados. Fotos, precio y requisitos. BLAV.",
+    intro: [
+      "¿Buscas depa en renta en Meseta? Aquí están los departamentos que BLAV tiene disponibles hoy en Ciudad Meseta, frente a Sonterra.",
+      "Planta baja, planta alta o amueblado: cada ficha trae fotos reales, precio y requisitos. Escríbenos y agenda tu visita.",
+    ],
+    zona: "Ciudad Meseta",
+    operaciones: ["renta"],
+    tipos: ["departamento"],
+    palabras: [
+      "departamento en renta Meseta",
+      "depa en renta Meseta",
+      "departamento en renta Ciudad Meseta",
+      "departamento amueblado en renta Meseta",
+    ],
+    whatsapp: "Hola, busco departamento en renta en Meseta.",
+  },
+  {
+    slug: "casas-en-venta-ciudad-meseta",
+    h1: "Casas en venta en Meseta",
+    titulo: "Casas en venta en Meseta (Ciudad Meseta), Querétaro",
+    descripcion:
+      "Casas en venta y preventa en Meseta: Ciudad Meseta (Meseta de Altta Homes, Payunia, Piamonte, Privalto). Contado, Infonavit o crédito bancario. Asesoría BLAV.",
     intro: [
       "Casas nuevas y de reventa en Ciudad Meseta, frente a Sonterra: fraccionamientos cerrados con amenidades y la vida diaria en Querétaro.",
       "Te asesoramos con contado, Infonavit o crédito bancario. Precios sujetos a cambio y disponibilidad.",
@@ -59,6 +81,7 @@ export const LANDINGS: Landing[] = [
     tipos: RESIDENCIAL,
     palabras: [
       "casa en venta Meseta",
+      "casa en venta en Meseta Querétaro",
       "casas en venta Ciudad Meseta",
       "Meseta de Altta Homes venta",
       "preventa Ciudad Meseta",

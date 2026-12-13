@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { zonaDe, normalizarTexto } from "@/lib/zonas";
+import { zonaDe } from "@/lib/zonas";
+import { seoPropiedad } from "@/lib/seoPropiedad";
 import { landingDePropiedad } from "@/lib/landings";
 import { notFound } from "next/navigation";
 import { PortableText } from "@portabletext/react";
@@ -28,17 +29,9 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getPropiedadBySlug(params.slug);
   if (!p) return {};
-  // Título con lo que la gente escribe en Google: tipo + operación + zona.
-  const zona = zonaDe(p);
-  const lugar = zona === "Otras zonas" ? p.ubicacion?.ciudad || "Querétaro" : zona;
-  const op = p.operacion === "renta" ? "en renta" : p.operacion === "preventa" ? "en preventa" : "en venta";
-  const precio = p.mostrar_precio && p.precio ? ` · $${p.precio.toLocaleString("es-MX")}${p.operacion === "renta" ? "/mes" : ""}` : "";
-  // La plantilla ya agrega "| BLAV Bienes Raíces": se quita la marca si viene en Sanity.
-  const base = (p.seo.titulo || p.titulo).replace(/\s*[|·–-]\s*BLAV.*$/i, "").trim();
-  const title = normalizarTexto(base).includes(normalizarTexto(lugar)) && normalizarTexto(base).includes(op.split(" ")[1])
-    ? base
-    : `${TIPO_LABEL[p.tipo]} ${op} en ${lugar}${lugar === "Querétaro" ? "" : ", Querétaro"}${precio}`;
-  const description = p.seo.descripcion || p.descripcion_corta;
+  // Título y descripción con lo que la gente escribe en Google
+  // ("Casa en renta en Meseta"), y el condominio después.
+  const { titulo: title, descripcion: description } = seoPropiedad(p);
   const image = p.seo.og_imagen || p.imagen_portada;
   return {
     title,
@@ -97,10 +90,11 @@ export default async function PropiedadPage({ params }: Props) {
   const pageUrl = `https://blav.com.mx/propiedades/${p.slug}`;
   const isPortableText = Array.isArray(p.descripcion_larga);
   const landing = landingDePropiedad(p);
+  const seo = seoPropiedad(p);
   const listingJsonLd = {
     "@context": "https://schema.org",
     "@type": "RealEstateListing",
-    name: p.titulo,
+    name: `${seo.frase} – ${p.titulo}`,
     url: pageUrl,
     description: p.seo.descripcion || p.descripcion_corta,
     image: [p.imagen_portada, ...(p.imagenes || [])].filter(Boolean).slice(0, 6),
@@ -170,6 +164,7 @@ export default async function PropiedadPage({ params }: Props) {
               {p.ubicacion?.zona} {p.ubicacion?.zona && p.ubicacion?.ciudad ? "·" : ""} {p.ubicacion?.ciudad}
             </p>
           )}
+          <p className="font-sans text-white/50 text-xs mt-2">{seo.variantes.join(" · ")}</p>
           {landing && (
             <a href={`/${landing.slug}`} className="inline-block mt-3 font-sans text-xs text-gold underline underline-offset-4">
               Ver más: {landing.h1.toLowerCase()}
