@@ -96,6 +96,34 @@ export default async function LandingPage({ params }: Props) {
         </div>
       </section>
 
+      {l.faq && (
+        <section className="pb-12">
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: l.faq.map((f) => ({
+                  "@type": "Question",
+                  name: f.p,
+                  acceptedAnswer: { "@type": "Answer", text: f.r },
+                })),
+              }),
+            }}
+          />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 className="font-display text-2xl text-blav-black mb-4">Preguntas frecuentes</h2>
+            {l.faq.map((f) => (
+              <div key={f.p} className="mb-4 max-w-3xl">
+                <h3 className="font-sans font-semibold text-blav-black mb-1">{f.p}</h3>
+                <p className="font-sans text-blav-grayMid">{f.r}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="pb-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="font-display text-xl text-blav-black mb-3">Búsquedas relacionadas</h2>

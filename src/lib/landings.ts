@@ -15,7 +15,21 @@ export interface Landing {
   tipos: TipoPropiedad[];
   palabras: string[]; // búsquedas que cubre (se muestran como texto de apoyo)
   whatsapp: string;
+  faq?: Array<{ p: string; r: string }>;
 }
+
+// Preguntas que sí hace la gente en Google ("meseta querétaro ubicación",
+// "meseta altta homes payunia", "tibet"...). Solo datos que BLAV ya maneja.
+const FAQ_MESETA = [
+  {
+    p: "¿Dónde está Ciudad Meseta?",
+    r: "Ciudad Meseta está frente a Sonterra, a minutos de Querétaro. La vida diaria (trabajo, escuelas y plazas) se hace en Querétaro.",
+  },
+  {
+    p: "¿Qué fraccionamientos y condominios hay en Meseta?",
+    r: "Entre los que maneja BLAV: Meseta de Altta Homes, Payunia, Piamonte, Tíbet, Varella y Privalto. En cada ficha verás el condominio exacto, sus amenidades y fotos reales.",
+  },
+];
 
 const RESIDENCIAL: TipoPropiedad[] = ["casa", "departamento"];
 const COMERCIAL: TipoPropiedad[] = ["local", "oficina", "bodega"];
@@ -38,12 +52,15 @@ export const LANDINGS: Landing[] = [
       "casa en renta Meseta",
       "casa en renta en Meseta Querétaro",
       "casas en renta Ciudad Meseta",
-      "renta Meseta de Altta Homes",
+      "renta Meseta Querétaro",
+      "Meseta de Altta Homes renta",
       "casa en renta Payunia",
       "casa en renta Piamonte",
+      "renta Tíbet Meseta",
       "departamento en renta Meseta",
     ],
     whatsapp: "Hola, busco casa en renta en Ciudad Meseta.",
+    faq: FAQ_MESETA,
   },
   {
     slug: "departamentos-en-renta-meseta",
@@ -65,6 +82,7 @@ export const LANDINGS: Landing[] = [
       "departamento amueblado en renta Meseta",
     ],
     whatsapp: "Hola, busco departamento en renta en Meseta.",
+    faq: FAQ_MESETA,
   },
   {
     slug: "casas-en-venta-ciudad-meseta",
@@ -88,6 +106,7 @@ export const LANDINGS: Landing[] = [
       "casa con Infonavit Meseta",
     ],
     whatsapp: "Hola, busco casa en venta en Ciudad Meseta.",
+    faq: FAQ_MESETA,
   },
   {
     slug: "casas-en-renta-queretaro",

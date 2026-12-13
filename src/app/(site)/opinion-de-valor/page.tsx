@@ -3,9 +3,9 @@ import AnimatedSection from "@/components/ui/AnimatedSection";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 export const metadata: Metadata = {
-  title: "Opinión de Valor Comercial · BLAV Bienes Raíces",
+  title: "Opinión de valor comercial en Querétaro: precio, ejemplo y diferencia con un avalúo",
   description:
-    "Análisis profesional del precio de mercado real de tu propiedad. No es un avalúo — es la herramienta más útil antes de vender o rentar. Entrega en 48–72 hrs.",
+    "Opinión de valor comercial de tu casa, departamento o terreno en Querétaro: PDF con comparables y rango de precio por $499, entrega en 48–72 h. Mira un ejemplo. No es avalúo.",
 };
 
 const WA_OVC = buildWhatsAppUrl(
