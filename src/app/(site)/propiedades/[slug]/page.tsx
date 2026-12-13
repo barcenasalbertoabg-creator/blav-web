@@ -33,7 +33,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lugar = zona === "Otras zonas" ? p.ubicacion?.ciudad || "Querétaro" : zona;
   const op = p.operacion === "renta" ? "en renta" : p.operacion === "preventa" ? "en preventa" : "en venta";
   const precio = p.mostrar_precio && p.precio ? ` · $${p.precio.toLocaleString("es-MX")}${p.operacion === "renta" ? "/mes" : ""}` : "";
-  const base = p.seo.titulo || p.titulo;
+  // La plantilla ya agrega "| BLAV Bienes Raíces": se quita la marca si viene en Sanity.
+  const base = (p.seo.titulo || p.titulo).replace(/\s*[|·–-]\s*BLAV.*$/i, "").trim();
   const title = normalizarTexto(base).includes(normalizarTexto(lugar)) && normalizarTexto(base).includes(op.split(" ")[1])
     ? base
     : `${TIPO_LABEL[p.tipo]} ${op} en ${lugar}${lugar === "Querétaro" ? "" : ", Querétaro"}${precio}`;
