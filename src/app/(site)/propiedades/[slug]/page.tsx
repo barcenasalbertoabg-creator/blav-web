@@ -317,6 +317,9 @@ export default async function PropiedadPage({ params }: Props) {
                           Precio de lista de la unidad más accesible disponible. Sujeto a cambios y disponibilidad.
                         </p>
                       )}
+                      {/por m²/i.test(p.nota_precio ?? "") && (
+                        <p className="font-sans text-xs text-blav-grayMid">{p.nota_precio}</p>
+                      )}
                     </>
                   ) : (
                     <p className="font-display text-lg font-semibold text-blav-black mb-1">
