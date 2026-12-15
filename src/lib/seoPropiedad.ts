@@ -39,7 +39,7 @@ export function seoPropiedad(p: Propiedad) {
 
   const precio =
     p.mostrar_precio && p.precio
-      ? ` · $${p.precio.toLocaleString("es-MX")}${p.operacion === "renta" ? "/mes" : ""}`
+      ? ` · $${p.precio.toLocaleString("es-MX")}${/por m²/i.test(p.nota_precio ?? "") ? "/m²" : p.operacion === "renta" ? "/mes" : ""}`
       : "";
   const enQro = lugar === "Querétaro" ? "" : ", Querétaro";
   const titulo = `${frase}${enQro}${condominio ? ` – ${condominio}` : ""}${precio}`;
