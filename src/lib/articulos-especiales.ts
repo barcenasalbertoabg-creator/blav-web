@@ -7,7 +7,7 @@ export const ARTICULO_RENTAS_JUSTAS: Articulo = {
   categoria: "mercado",
   descripcion_corta:
     "Qué se aprobó en la Ciudad de México, qué propone la iniciativa en Querétaro y qué dice hoy la ley queretana si rentas o tienes una casa en renta.",
-  imagen_portada: "/images/blog/rentas-justas-cdmx-queretaro.jpg",
+  imagen_portada: "/images/blog/rentas-cdmx-queretaro-v2.jpg",
   fecha: "2026-12-16",
   tiempo_lectura: 5,
   contenido: "",
@@ -15,7 +15,7 @@ export const ARTICULO_RENTAS_JUSTAS: Articulo = {
     titulo: "Rentas justas en CDMX: ¿qué pasa en Querétaro?",
     descripcion:
       "Qué se aprobó en CDMX, qué propone la Ley Antirentazos en Querétaro y cuánto puede subir hoy tu renta según el Código Civil del Estado.",
-    og_imagen: "/images/blog/rentas-justas-cdmx-queretaro.jpg",
+    og_imagen: "/images/blog/rentas-cdmx-queretaro-v2.jpg",
   },
 };
 

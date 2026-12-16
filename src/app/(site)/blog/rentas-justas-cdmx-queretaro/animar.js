@@ -3,7 +3,7 @@ export function iniciar(root){
   const $=s=>root.querySelector(s),$$=s=>[...root.querySelectorAll(s)],calma=matchMedia('(prefers-reduced-motion:reduce)').matches;
   const pesos=n=>'$'+Math.round(n).toLocaleString('en-US');const fin=[];
   const sky=$('#rj-sky');
-  if(!sky.childElementCount){[['CDMX',7131],['Querétaro',5985,1],['Baja California',5753],['Promedio nacional',4154],['Guerrero',1986]].forEach(([l,v,q],k)=>{const e=document.createElement('div');e.className='rj-ed'+(q?' q':'');e.style.setProperty('--k',k);e.innerHTML='<span class="v" data-n="'+v+'" data-m="1">'+pesos(v)+'</span><span class="l">'+l+'</span><div class="b" style="--h:'+(v/7131*76).toFixed(1)+'%">'+'<i></i>'.repeat(48)+'</div>';sky.append(e)})}
+  if(!sky.childElementCount){[['El Marqués',9919],['Corregidora',9284],['Zona metropolitana',11601,1],['Carrillo Puerto',9310],['Epigmenio González',9642]].forEach(([l,v,q],k)=>{const e=document.createElement('div');e.className='rj-ed'+(q?' q':'');e.style.setProperty('--k',k);e.innerHTML='<span class="v" data-n="'+v+'" data-m="1">'+pesos(v)+'</span><span class="l">'+l+'</span><div class="b" style="--h:'+(v/11601*76).toFixed(1)+'%">'+'<i></i>'.repeat(48)+'</div>';sky.append(e)})}
   const luz=$$('.rj-ed .b i');luz.forEach((x,i)=>x.classList.toggle('on',(i*7+i%5)%11<4));
   if(!calma){const t=setInterval(()=>{for(let j=0;j<4;j++)luz[Math.random()*luz.length|0].classList.toggle('on')},420);fin.push(()=>clearInterval(t))}
   $$('.rj-h1 span').forEach((s,i)=>s.style.setProperty('--i',i));
