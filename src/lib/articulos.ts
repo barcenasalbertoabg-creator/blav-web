@@ -6,6 +6,7 @@ import {
 } from "@/../../sanity/lib/queries";
 import { resolveImageUrl } from "@/../../sanity/lib/image";
 import { projectId } from "@/../../sanity/env";
+import { ARTICULOS_ESPECIALES } from "@/lib/articulos-especiales";
 import type { Articulo, CategoriaArticulo } from "@/types/articulo";
 
 type SanityImageRaw = { urlExterna?: string | null; asset?: { url?: string; _id?: string } | null };
@@ -263,7 +264,9 @@ export async function getAllArticulos(): Promise<Articulo[]> {
   if (!isSanityConfigured()) return ARTICULOS_ESTATICOS_LEGACY;
   try {
     const raw: SanityArticuloRaw[] = await client.fetch(ALL_ARTICULOS_QUERY);
-    return (raw ?? []).map(normalizeArticulo);
+    return [...ARTICULOS_ESPECIALES, ...(raw ?? []).map(normalizeArticulo)].sort((a, b) =>
+      (b.fecha ?? "").localeCompare(a.fecha ?? "")
+    );
   } catch {
     return ARTICULOS_ESTATICOS_LEGACY;
   }
