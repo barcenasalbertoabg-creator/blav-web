@@ -21,12 +21,49 @@ function operacionTexto(p: Propiedad) {
   return p.operacion === "renta" ? "en renta" : p.operacion === "preventa" ? "en preventa" : "en venta";
 }
 
+// Parques industriales del Libramiento Norponiente (Tekno): están en el límite
+// con Guanajuato (Apaseo el Grande). Se ubican por el libramiento, que es como
+// los busca la gente, y se dice "cerca de Querétaro", no "en Querétaro".
+export function esTekno(p: Pick<Propiedad, "titulo">) {
+  return /\btekno\b/i.test(p.titulo);
+}
+
+function seoTekno(p: Propiedad) {
+  const op = operacionTexto(p);
+  const [uno, varios] =
+    p.tipo === "terreno"
+      ? ["Lote industrial", "Lotes industriales"]
+      : p.operacion === "renta"
+        ? ["Bodega", "Bodegas"]
+        : ["Nave industrial", "Naves industriales"];
+  const parque = p.titulo.match(/Tekno\s+[IVX]+/i)?.[0] ?? "Tekno";
+  const frase = `${varios} ${op} en Libramiento Norponiente`;
+  const precio =
+    p.mostrar_precio && p.precio
+      ? ` · desde $${p.precio.toLocaleString("es-MX")}${p.operacion === "renta" ? "/mes" : ""}`
+      : "";
+  const base = (p.seo.descripcion || p.descripcion_corta || "").trim();
+  return {
+    frase,
+    titulo: `${frase} – ${parque}${precio}`,
+    descripcion: `${uno} ${op} cerca de Querétaro, en ${parque}. ${base}`.trim(),
+    variantes: [
+      frase,
+      `${uno} ${op} cerca de Querétaro`,
+      ...(p.tipo === "terreno"
+        ? ["Terreno industrial en Libramiento Norponiente"]
+        : [`Nave industrial ${op}`, `Bodega industrial ${op}`]),
+    ].filter((v, i, a) => a.indexOf(v) === i),
+  };
+}
+
 export function seoPropiedad(p: Propiedad) {
+  if (esTekno(p)) return seoTekno(p);
   const zona = zonaDe(p);
   const lugar = zona === "Otras zonas" ? p.ubicacion?.ciudad || "Querétaro" : zona;
   const corta = ZONA_BUSQUEDA[lugar] || lugar;
   const op = operacionTexto(p);
-  const tipo = TIPO_BUSQUEDA[p.tipo] || "Propiedad";
+  const tipo = /^terrenos? industrial/i.test(p.titulo) ? "Terreno industrial" : TIPO_BUSQUEDA[p.tipo] || "Propiedad";
   const frase = `${tipo} ${op} en ${corta}`; // "Casa en renta en Meseta"
 
   // Condominio o fraccionamiento: lo que venga en "zona" que no sea la zona general.

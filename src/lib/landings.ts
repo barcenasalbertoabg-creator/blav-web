@@ -13,6 +13,7 @@ export interface Landing {
   zona?: string; // nombre de zona según zonaDe()
   operaciones: OperacionPropiedad[];
   tipos: TipoPropiedad[];
+  titulos?: RegExp; // además del tipo, el título debe cumplir esto
   palabras: string[]; // búsquedas que cubre (se muestran como texto de apoyo)
   whatsapp: string;
   faq?: Array<{ p: string; r: string }>;
@@ -139,6 +140,88 @@ export const LANDINGS: Landing[] = [
     whatsapp: "Hola, busco casa en venta en Querétaro.",
   },
   {
+    slug: "bodegas-en-renta-queretaro",
+    h1: "Bodegas en renta en Querétaro y Libramiento Norponiente",
+    titulo: "Bodegas en renta en Querétaro y Libramiento Norponiente",
+    descripcion:
+      "Bodegas y naves industriales en renta en Querétaro y el Libramiento Norponiente, desde 240 m². Precio, medidas, energía y requisitos claros. Agenda tu visita con BLAV.",
+    intro: [
+      "¿Tu negocio ya no cabe donde está? Estas son las bodegas y naves industriales en renta que BLAV tiene disponibles hoy en Querétaro y en los parques del Libramiento Norponiente.",
+      "Sirven para almacén, distribución, logística, comercio electrónico, taller o manufactura ligera. Dinos cuántos metros necesitas y qué vas a guardar o producir, y te decimos cuál te conviene.",
+    ],
+    operaciones: ["renta"],
+    tipos: ["bodega"],
+    palabras: [
+      "bodegas en renta Querétaro",
+      "renta de bodegas en Querétaro",
+      "nave industrial en renta Querétaro",
+      "bodega en renta Libramiento Norponiente",
+      "bodega industrial en renta",
+      "bodega para almacén en renta",
+      "bodegas en renta cerca de Querétaro",
+    ],
+    whatsapp: "Hola, busco una bodega en renta. ¿Qué opciones tienen?",
+    faq: [
+      {
+        p: "¿Cuánto cuesta rentar una bodega en el Libramiento Norponiente?",
+        r: "En Tekno III, la bodega de 240 m² se renta en $26,400 al mes, más IVA y mantenimiento. También hay de 501, 740 y 1,050 m². Precios sujetos a cambio y disponibilidad.",
+      },
+      {
+        p: "¿Qué piden para rentar una bodega?",
+        r: "En Tekno III: póliza jurídica a cargo del inquilino, un mes de renta adelantado y depósito en garantía. El depósito es de un mes en contratos de 1 a 2 años y sube en contratos más largos.",
+      },
+      {
+        p: "¿De cuánto tiempo es el contrato?",
+        r: "En Tekno III el contrato mínimo es de 1 o 2 años, según la bodega.",
+      },
+      {
+        p: "¿Qué debo revisar antes de rentar una bodega?",
+        r: "La altura libre, la energía disponible en kVA, si tiene rampa o andén para tu tipo de camión, el horario de acceso, el costo de mantenimiento y que el uso de suelo permita tu giro.",
+      },
+      {
+        p: "¿Dónde está Tekno III?",
+        r: "A 800 metros del Libramiento Norponiente, en el límite de Querétaro con Guanajuato. El domicilio corresponde al municipio de Apaseo el Grande.",
+      },
+    ],
+  },
+  {
+    slug: "naves-industriales-en-venta-queretaro",
+    h1: "Naves, bodegas y terrenos industriales en venta",
+    titulo: "Naves y terrenos industriales en venta en Querétaro y Libramiento Norponiente",
+    descripcion:
+      "Naves industriales, bodegas y terrenos industriales en venta en Querétaro, El Marqués y el Libramiento Norponiente. Precio por m², medidas y formas de pago. BLAV.",
+    intro: [
+      "Naves terminadas, bodegas y terrenos para construir la tuya: estas son las opciones industriales en venta y preventa que BLAV comercializa en Querétaro, El Marqués y el Libramiento Norponiente.",
+      "Cuéntanos tu giro, los metros que necesitas y si prefieres contado o plazos, y te mandamos las que te sirven.",
+    ],
+    operaciones: ["venta", "preventa"],
+    tipos: ["bodega", "terreno"],
+    titulos: /industrial|bodega|nave/i,
+    palabras: [
+      "naves industriales en venta Querétaro",
+      "bodegas en venta Querétaro",
+      "terrenos industriales en venta Querétaro",
+      "lotes industriales Libramiento Norponiente",
+      "nave industrial en venta Libramiento Norponiente",
+      "terreno industrial El Marqués",
+    ],
+    whatsapp: "Hola, busco una nave o terreno industrial en venta. ¿Qué opciones tienen?",
+    faq: [
+      {
+        p: "¿Qué conviene más, comprar la nave hecha o el terreno?",
+        r: "La nave hecha se ocupa antes y sabes exactamente qué recibes. Con el terreno eliges medidas y distribución, pero hay que sumar el costo de la obra, los permisos y el tiempo de construcción.",
+      },
+      {
+        p: "¿Desde cuánto hay naves y lotes industriales?",
+        r: "En Tekno V hay naves desde $2,481,699 de contado, más IVA de construcción (158 m²). En Tekno IV hay lotes en preventa desde $1,461,650 de contado (356 m²). Precios sujetos a cambio y disponibilidad.",
+      },
+      {
+        p: "¿Se puede pagar a plazos?",
+        r: "Sí, en varios proyectos. El precio por metro cuadrado cambia según el plazo; pídenos la lista vigente.",
+      },
+    ],
+  },
+  {
     slug: "locales-comerciales-queretaro",
     h1: "Locales comerciales y oficinas en Querétaro",
     titulo: "Locales comerciales en renta y venta en Querétaro",
@@ -165,6 +248,7 @@ export function propiedadesDeLanding(l: Landing, todas: Propiedad[]): Propiedad[
       (p.estado === "disponible" || p.estado === "reservado") &&
       l.operaciones.includes(p.operacion) &&
       l.tipos.includes(p.tipo) &&
+      (!l.titulos || l.titulos.test(p.titulo)) &&
       (!l.zona || zonaDe(p) === l.zona),
   );
 }

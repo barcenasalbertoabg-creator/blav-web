@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { zonaDe } from "@/lib/zonas";
-import { seoPropiedad } from "@/lib/seoPropiedad";
+import { esTekno, seoPropiedad } from "@/lib/seoPropiedad";
 import { landingDePropiedad } from "@/lib/landings";
 import { notFound } from "next/navigation";
 import { PortableText } from "@portabletext/react";
@@ -111,8 +111,8 @@ export default async function PropiedadPage({ params }: Props) {
       "@type": p.tipo === "departamento" ? "Apartment" : p.tipo === "casa" ? "SingleFamilyResidence" : "Place",
       address: {
         "@type": "PostalAddress",
-        addressLocality: zonaDe(p) === "Otras zonas" ? p.ubicacion?.ciudad || "Querétaro" : zonaDe(p),
-        addressRegion: "Querétaro",
+        addressLocality: esTekno(p) ? "Apaseo el Grande" : zonaDe(p) === "Otras zonas" ? p.ubicacion?.ciudad || "Querétaro" : zonaDe(p),
+        addressRegion: esTekno(p) ? "Guanajuato" : "Querétaro",
         addressCountry: "MX",
       },
       ...(p.recamaras != null ? { numberOfRooms: p.recamaras } : {}),
