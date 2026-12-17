@@ -5,7 +5,7 @@ import { buildWhatsAppUrl } from "@/lib/whatsapp";
 export const metadata: Metadata = {
   title: "Opinión de valor comercial en Querétaro: precio, ejemplo y diferencia con un avalúo",
   description:
-    "Opinión de valor comercial de tu casa, departamento o terreno en Querétaro: PDF con comparables y rango de precio por $499, entrega en 48–72 h. Mira un ejemplo. No es avalúo.",
+    "Opinión de valor comercial de tu casa, departamento o terreno en Querétaro: PDF con comparables y rango de precio por $499, entrega en menos de 24 horas. Mira un ejemplo. No es avalúo.",
 };
 
 const WA_OVC = buildWhatsAppUrl(
@@ -42,8 +42,8 @@ const cards = [
     ),
   },
   {
-    titulo: "Entrega en 48–72 hrs",
-    desc: "Datos del inmueble hoy — análisis en tu correo en menos de 3 días hábiles.",
+    titulo: "Lista en menos de 24 horas",
+    desc: "Llenas el formulario hoy y recibes tu análisis en menos de 24 horas. Entre más pronto tengas el precio, más pronto sales al mercado.",
     icon: (
       <svg viewBox="0 0 24 24" className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -56,7 +56,7 @@ const comparativa = [
   { label: "Objetivo", ovc: "Precio de mercado", avaluo: "Valor fiscal / legal" },
   { label: "Validez legal", ovc: "No aplica", avaluo: "Sí" },
   { label: "Costo", ovc: "$499", avaluo: "$3,000 – $8,000+" },
-  { label: "Tiempo", ovc: "48 – 72 hrs", avaluo: "5 – 15 días hábiles" },
+  { label: "Tiempo", ovc: "Menos de 24 horas", avaluo: "5 – 15 días hábiles" },
   { label: "¿Para qué sirve?", ovc: "Vender / rentar", avaluo: "Hipotecas / trámites legales" },
 ];
 
@@ -206,7 +206,7 @@ export default function OpinionDeValorPage() {
                   Entrega en
                 </p>
                 <p className="font-display text-5xl md:text-6xl text-blav-black font-semibold leading-none">
-                  48–72 hrs
+                  Menos de 24 h
                 </p>
                 <p className="font-sans text-sm text-blav-grayMid mt-3 leading-relaxed">
                   A partir de que nos compartes los datos del inmueble
