@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useEnTemporada } from "@/lib/temporada";
 
 const CLAVE_APAGADA = "blav-musica-navidad-apagada";
-const VOLUMEN = 0.35;
+const VOLUMEN = 0.15; // 21 dic 2026: Alberto pidió bajarla (antes 0.35)
 
 function leerApagada() {
   try {
