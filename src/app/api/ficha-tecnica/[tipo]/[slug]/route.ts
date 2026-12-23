@@ -51,6 +51,15 @@ function limpiar(t: string): string {
     .trim();
 }
 
+/** Un título escrito todo en mayúsculas pasa a mayúsculas y minúsculas. */
+function sinGritos(t: string): string {
+  if (t.length < 12 || t !== t.toUpperCase()) return t;
+  return t
+    .toLowerCase()
+    .replace(/(^|[\s—–-])([a-záéíóúñü])/g, (_, a: string, b: string) => a + b.toUpperCase())
+    .replace(/ (En|De|Del|La|Las|El|Los|Y|Con|A) /g, (x) => x.toLowerCase());
+}
+
 type Renglon = { texto: string; titulo: boolean };
 
 /**
@@ -167,7 +176,7 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
 
   const amenidades = (docData.amenidades ?? []).map(limpiar).filter(Boolean).slice(0, 16);
   const descripcion = renglones(
-    docData.descripcion_larga as PortableTextBlock[] | string | null,
+    (docData.descripcion_larga?.length ? docData.descripcion_larga : docData.descripcion_corta) as PortableTextBlock[] | string | null,
     amenidades.length > 0,
     mapa || docData.ubicacion?.descripcion ? 74 : 126,
     mapa ? 14 : 12,
@@ -219,7 +228,7 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
 
     docProps = {
       ...comunes,
-      titulo: p.titulo,
+      titulo: sinGritos(p.titulo),
       subtitulo: [`${TIPO_LABEL[p.tipo].toUpperCase()} ${OPERACION_MAP[p.operacion] ?? p.operacion.toUpperCase()}`, ESTADO_MAP[p.estado]]
         .filter(Boolean)
         .join(" · "),
@@ -233,7 +242,7 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
     const proj = docData as Project;
     docProps = {
       ...comunes,
-      titulo: proj.nombre,
+      titulo: sinGritos(proj.nombre),
       subtitulo: `PROYECTO ${(proj.categoria ?? "").toUpperCase()}`.trim(),
       etiquetaPrecio: proj.precio_desde ? "DESDE" : "PRECIO",
       precio: proj.precio_desde ? formatPrecio(proj.precio_desde, proj.moneda) : limpiar(proj.nota_precio ?? "") || "A consultar",
