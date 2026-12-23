@@ -11,7 +11,8 @@ import {
   portableTextToPlain,
   formatPrecio,
 } from "@/lib/pdf/utils";
-import { createFichaTecnicaElement } from "@/lib/pdf/FichaTecnicaDoc";
+import { createFichaTecnicaElement, MAPA_W, MAPA_H, type FichaTecnicaDocProps } from "@/lib/pdf/FichaTecnicaDoc";
+import { armarMapa, bajarFoto, type Foto } from "@/lib/pdf/imagenes";
 import type { Propiedad, OperacionPropiedad } from "@/types/propiedad";
 import type { Project } from "@/types/project";
 import type { PortableTextBlock } from "@/types/project";
@@ -19,6 +20,8 @@ import { TIPO_LABEL } from "@/types/propiedad";
 
 // Prevent Next.js from caching this route — the ?contacto param must always be read fresh
 export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 type Params = { tipo: string; slug: string };
 
@@ -28,25 +31,41 @@ const OPERACION_MAP: Record<OperacionPropiedad, string> = {
   preventa: "EN PREVENTA",
 };
 
-// ── PDF layout constants (must stay in sync with FichaTecnicaDoc.tsx) ────────
-const _CW   = 595 - 36 - 36;                          // 523 pt usable width
-const _ROW_H = 158;
-const _MAIN_W = Math.round((_CW - 5) * (2 / 3));      // 345 pt
-const _SEC_W  = _CW - _MAIN_W - 5;                    // 173 pt
-const _SEC_H  = Math.floor((_ROW_H - 5) / 2);         // 76 pt
-const _GAL_W  = Math.floor((_CW - 6) / 2);            // 258 pt
-const _GAL_H  = 155;
+const ESTADO_MAP: Record<string, string> = {
+  reservado: "APARTADA",
+  vendido: "VENDIDA",
+  rentado: "RENTADA",
+  cerrado: "NO DISPONIBLE",
+};
 
-/**
- * Request a Sanity CDN image optimized by width only (no crop).
- * Preserves full aspect ratio so objectFit:"contain" in the PDF shows the complete image.
- * Images are requested at 2× PDF points for sharp rendering.
- */
-function sanityImg(url: string, wPt: number, _hPt: number, q = 65): string {
-  if (!url || !url.includes("cdn.sanity.io")) return url;
-  const sep = url.includes("?") ? "&" : "?";
-  const w = Math.round(wPt * 2);
-  return `${url}${sep}w=${w}&fm=jpg&q=${q}`;
+const MAX_FOTOS = 20;
+
+const EMOJIS = new RegExp("[\\u{1F000}-\\u{1FAFF}\\u{2190}-\\u{2BFF}\\u{FE0F}\\u{200D}\\u{20E3}\\u{E0020}-\\u{E007F}]", "gu");
+
+/** Quita emojis y símbolos que las tipografías del PDF no tienen. */
+function limpiar(t: string): string {
+  return t
+    .replace(EMOJIS, "")
+    .replace(/[ \t]+/g, " ")
+    .replace(/^ +| +$/gm, "")
+    .replace(/\n{2,}/g, "\n")
+    .trim();
+}
+
+/** Acorta sin partir frases: corta en el último punto que quepa. */
+function acortar(t: string, max: number): string {
+  if (t.length <= max) return t;
+  const corte = t.slice(0, max);
+  const punto = Math.max(corte.lastIndexOf(". "), corte.lastIndexOf(".\n"), corte.lastIndexOf("! "), corte.lastIndexOf("? "));
+  if (punto > max * 0.55) return corte.slice(0, punto + 1);
+  return corte.slice(0, corte.lastIndexOf(" ")).replace(/[,;:]$/, "") + "…";
+}
+
+async function bajarFotos(urls: string[]): Promise<Foto[]> {
+  const unicas = Array.from(new Set(urls.filter(Boolean))).slice(0, MAX_FOTOS);
+  // Las primeras salen grandes en la portada; el resto, en la galería.
+  const fotos = await Promise.all(unicas.map((u, i) => bajarFoto(u, i < 3 ? 1100 : 760)));
+  return fotos.filter((f): f is Foto => !!f);
 }
 
 function imgToBase64(filename: string): string {
@@ -55,24 +74,6 @@ function imgToBase64(filename: string): string {
   const ext = path.extname(filename).slice(1).toLowerCase();
   const mime = ext === "png" ? "image/png" : "image/jpeg";
   return `data:${mime};base64,${buffer.toString("base64")}`;
-}
-
-async function fetchMapImage(lat: number, lng: number): Promise<string | null> {
-  try {
-    const key = process.env.GOOGLE_MAPS_STATIC_KEY;
-    const url = key
-      ? `https://maps.googleapis.com/maps/api/staticmap?center=${lat},${lng}&zoom=15&size=600x300&maptype=roadmap&markers=color:red%7C${lat},${lng}&key=${key}`
-      : `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lng}&zoom=15&size=600x300`;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(timer);
-    if (!res.ok) return null;
-    const buf = await res.arrayBuffer();
-    return `data:image/png;base64,${Buffer.from(buf).toString("base64")}`;
-  } catch {
-    return null;
-  }
 }
 
 function resolveCoords(
@@ -88,8 +89,6 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
   const { tipo, slug } = params;
   const contactoParam = req.nextUrl.searchParams.get("contacto");
   const incluirContacto = contactoParam !== "false";
-
-  console.log(`[ficha-tecnica] tipo=${tipo} slug=${slug} contacto_param="${contactoParam}" incluirContacto=${incluirContacto}`);
 
   if (tipo !== "propiedad" && tipo !== "proyecto") {
     return new NextResponse("Tipo inválido", { status: 400 });
@@ -114,104 +113,93 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
     tipo === "propiedad"
       ? `https://blav.com.mx/propiedades/${slug}`
       : `https://blav.com.mx/proyectos/${slug}`;
-  const qrDataUrl = await QRCode.toDataURL(pageUrl, { margin: 1, width: 120 });
+  const qrDataUrl = await QRCode.toDataURL(pageUrl, { margin: 1, width: 240 });
 
-  // ── Map image ────────────────────────────────────────────────────
-  let mapDataUrl: string | null = null;
+  // ── Datos, fotos y mapa ──────────────────────────────────────────
+  const coords = resolveCoords(docData.ubicacion?.coordenadas, docData.ubicacion?.maps_url);
+  const portada = docData.imagen_portada;
+  const [fotos, mapa] = await Promise.all([
+    bajarFotos([portada, ...(docData.imagenes ?? [])]),
+    coords ? armarMapa(coords.lat, coords.lng, MAPA_W, MAPA_H) : Promise.resolve(null),
+  ]);
+
+  const descripcion = acortar(
+    limpiar(portableTextToPlain(docData.descripcion_larga as PortableTextBlock[] | string | null)),
+    mapa ? 760 : 1000,
+  );
+  const comunes = {
+    ubicacionTexto: [docData.ubicacion?.zona, docData.ubicacion?.ciudad].filter(Boolean).join(" · "),
+    ubicacionDescripcion: docData.ubicacion?.descripcion ? acortar(limpiar(docData.ubicacion.descripcion), 170) : null,
+    fotos,
+    mapa,
+    folio: generarFolio(slug),
+    descripcion,
+    amenidades: (docData.amenidades ?? []).map(limpiar).filter(Boolean).slice(0, 16),
+    pageUrl,
+    qrDataUrl,
+    logoBase64,
+    albertoBase64,
+    incluirContacto,
+  };
+
+  let docProps: FichaTecnicaDocProps;
+
   if (tipo === "propiedad") {
     const p = docData as Propiedad;
-    const coords = resolveCoords(p.ubicacion?.coordenadas, p.ubicacion?.maps_url);
-    if (coords) mapDataUrl = await fetchMapImage(coords.lat, coords.lng);
-  } else {
-    const proj = docData as Project;
-    const coords = resolveCoords(proj.ubicacion?.coordenadas, proj.ubicacion?.maps_url);
-    if (coords) mapDataUrl = await fetchMapImage(coords.lat, coords.lng);
-  }
-
-  // ── Build doc props ──────────────────────────────────────────────
-  let docProps;
-
-  if (tipo === "propiedad") {
-    const p = docData as Propiedad;
+    const nota = p.nota_precio?.trim() ?? "";
+    const desde = /^desde/i.test(nota);
+    const hayPrecio = !!(p.mostrar_precio && p.precio);
 
     const specs = [
       p.recamaras != null ? { label: "Recámaras", valor: String(p.recamaras) } : null,
       p.banos != null ? { label: "Baños", valor: String(p.banos) } : null,
-      p.estacionamientos != null ? { label: "Estac.", valor: String(p.estacionamientos) } : null,
-      p.superficie != null ? { label: "M² Const.", valor: String(p.superficie) } : null,
-      p.superficie_terreno != null ? { label: "M² Terreno", valor: String(p.superficie_terreno) } : null,
+      p.medios_banos ? { label: p.medios_banos === 1 ? "Medio baño" : "Medios baños", valor: String(p.medios_banos) } : null,
+      p.estacionamientos != null ? { label: "Estacionamientos", valor: String(p.estacionamientos) } : null,
+      p.superficie != null ? { label: "Construcción", valor: `${p.superficie} m²` } : null,
+      p.superficie_terreno != null ? { label: "Terreno", valor: `${p.superficie_terreno} m²` } : null,
       p.niveles != null ? { label: "Niveles", valor: String(p.niveles) } : null,
       p.antiguedad ? { label: "Antigüedad", valor: p.antiguedad } : null,
     ].filter(Boolean) as Array<{ label: string; valor: string }>;
 
-    const mantStr =
-      p.mantenimiento && p.operacion === "venta"
-        ? formatPrecio(p.mantenimiento, "MXN") + " /mes"
-        : null;
-
-    const descRaw = portableTextToPlain(p.descripcion_larga as PortableTextBlock[] | string | null);
-    const descripcion = descRaw.length > 380 ? descRaw.slice(0, 380).trimEnd() + "…" : descRaw;
-
-    // Pre-crop images to exact PDF container dimensions using Sanity CDN
-    const rawImages = (p.imagenes ?? []).slice(0, 20);
-    const hasSecImg = rawImages.length > 0;
+    // Igual que en la página: "desde" y "por m²" se muestran junto al precio.
+    const detalle = !hayPrecio
+      ? null
+      : desde
+        ? "Precio de lista de la unidad más accesible disponible. Sujeto a cambios y disponibilidad."
+        : /por m²/i.test(nota)
+          ? nota
+          : null;
 
     docProps = {
+      ...comunes,
       titulo: p.titulo,
-      subtitulo: `${TIPO_LABEL[p.tipo].toUpperCase()} ${OPERACION_MAP[p.operacion] ?? p.operacion.toUpperCase()}`,
-      ubicacionTexto: [p.ubicacion?.zona, p.ubicacion?.ciudad].filter(Boolean).join(" · "),
-      precio: p.mostrar_precio && p.precio ? formatPrecio(p.precio, p.moneda) : null,
-      notaPrecio: p.nota_precio,
-      mostrarPrecio: p.mostrar_precio,
-      imagenPortada: sanityImg(p.imagen_portada, hasSecImg ? _MAIN_W : _CW, _ROW_H, 70),
-      imagenes: rawImages.map((u, i) =>
-        i < 2 ? sanityImg(u, _SEC_W, _SEC_H) : sanityImg(u, _GAL_W, _GAL_H)
-      ),
+      subtitulo: [`${TIPO_LABEL[p.tipo].toUpperCase()} ${OPERACION_MAP[p.operacion] ?? p.operacion.toUpperCase()}`, ESTADO_MAP[p.estado]]
+        .filter(Boolean)
+        .join(" · "),
+      etiquetaPrecio: (desde && hayPrecio ? "DESDE" : p.operacion === "renta" ? "RENTA MENSUAL" : "PRECIO") + (hayPrecio && p.moneda === "USD" ? " · USD" : ""),
+      precio: hayPrecio ? formatPrecio(p.precio as number, p.moneda) : limpiar(nota) || "A consultar",
+      detallePrecio: detalle,
       specs,
-      mantenimiento: mantStr,
-      folio: generarFolio(slug),
-      descripcion,
-      amenidades: p.amenidades ?? null,
-      qrDataUrl,
-      mapDataUrl,
-      logoBase64,
-      albertoBase64,
-      incluirContacto,
+      mantenimiento: p.mantenimiento && p.operacion === "venta" ? formatPrecio(p.mantenimiento, "MXN") + " al mes" : null,
     };
   } else {
     const proj = docData as Project;
-
-    const specs = (proj.caracteristicas ?? []).map(({ label, valor }) => ({ label, valor }));
-
-    const descRaw = portableTextToPlain(proj.descripcion_larga as PortableTextBlock[] | string | null);
-    const descripcion = descRaw.length > 380 ? descRaw.slice(0, 380).trimEnd() + "…" : descRaw;
-
-    const rawImages = (proj.imagenes ?? []).slice(0, 20);
-    const hasSecImg = rawImages.length > 0;
-
     docProps = {
+      ...comunes,
       titulo: proj.nombre,
-      subtitulo: `PROYECTO ${(proj.categoria ?? "").toUpperCase()}`,
-      ubicacionTexto: [proj.ubicacion?.zona, proj.ubicacion?.ciudad].filter(Boolean).join(" · "),
-      precio: proj.precio_desde ? formatPrecio(proj.precio_desde, proj.moneda) : null,
-      notaPrecio: proj.nota_precio,
-      mostrarPrecio: !!proj.precio_desde,
-      imagenPortada: sanityImg(proj.imagen_portada, hasSecImg ? _MAIN_W : _CW, _ROW_H, 70),
-      imagenes: rawImages.map((u, i) =>
-        i < 2 ? sanityImg(u, _SEC_W, _SEC_H) : sanityImg(u, _GAL_W, _GAL_H)
-      ),
-      specs,
+      subtitulo: `PROYECTO ${(proj.categoria ?? "").toUpperCase()}`.trim(),
+      etiquetaPrecio: proj.precio_desde ? "DESDE" : "PRECIO",
+      precio: proj.precio_desde ? formatPrecio(proj.precio_desde, proj.moneda) : limpiar(proj.nota_precio ?? "") || "A consultar",
+      detallePrecio: proj.precio_desde ? "Precio sujeto a cambios y disponibilidad." : null,
+      specs: (proj.caracteristicas ?? []).slice(0, 8).map(({ label, valor }) => ({ label, valor })),
       mantenimiento: null,
-      folio: generarFolio(slug),
-      descripcion,
-      amenidades: proj.amenidades ?? null,
-      qrDataUrl,
-      mapDataUrl,
-      logoBase64,
-      albertoBase64,
-      incluirContacto,
     };
   }
+
+  // Los navegadores internos de Facebook, Instagram y similares no saben bajar
+  // archivos: ahí el PDF se abre en pantalla en lugar de descargarse.
+  const ua = req.headers.get("user-agent") ?? "";
+  const enApp = /FBAN|FBAV|FB_IAB|Instagram|Line\/|TikTok|musical_ly|BytedanceWebview|LinkedInApp/i.test(ua);
 
   // ── Render ───────────────────────────────────────────────────────
   try {
@@ -220,7 +208,7 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
     return new NextResponse(new Uint8Array(pdfBuffer as Buffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="ficha-tecnica-${slug}.pdf"`,
+        "Content-Disposition": `${enApp ? "inline" : "attachment"}; filename="${incluirContacto ? "Ficha-BLAV" : "Ficha"}-${slug}.pdf"`,
         "Cache-Control": "no-store",
       },
     });

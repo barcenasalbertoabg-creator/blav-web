@@ -1,420 +1,346 @@
 import React from "react";
-import {
-  Document,
-  Page,
-  Text,
-  View,
-  Image,
-  StyleSheet,
-} from "@react-pdf/renderer";
+import fs from "fs";
+import path from "path";
+import { Document, Page, Text, View, Image, Svg, Path, Circle, Link, Font } from "@react-pdf/renderer";
+import { filasDeFotos, type Foto, type Mapa } from "./imagenes";
+
+// ── Tipografías del sitio ───────────────────────────────────────────────────
+function fuente(archivo: string): string {
+  const b = fs.readFileSync(path.join(process.cwd(), "public", "fonts", "ficha", archivo));
+  return `data:font/woff;base64,${b.toString("base64")}`;
+}
+let listas = false;
+function registrarFuentes() {
+  if (listas) return;
+  Font.register({
+    family: "Titulo",
+    fonts: [
+      { src: fuente("cormorant-garamond-latin-600-normal.woff"), fontWeight: 600 },
+      { src: fuente("cormorant-garamond-latin-700-normal.woff"), fontWeight: 700 },
+    ],
+  });
+  Font.register({
+    family: "Texto",
+    fonts: [
+      { src: fuente("dm-sans-latin-400-normal.woff"), fontWeight: 400 },
+      { src: fuente("dm-sans-latin-500-normal.woff"), fontWeight: 500 },
+      { src: fuente("dm-sans-latin-700-normal.woff"), fontWeight: 700 },
+    ],
+  });
+  Font.registerHyphenationCallback((w) => [w]); // sin cortar palabras con guion
+  listas = true;
+}
 
 const C = {
-  dark: "#2B2018",
-  gold: "#8B7535",
-  white: "#FFFFFF",
-  gray: "#F5F4F2",
-  grayMid: "#6B6560",
-  border: "#E8E4E0",
+  tinta: "#1F1A14",
+  oro: "#8B7535",
+  oroClaro: "#D4BF62",
+  blanco: "#FFFFFF",
+  crema: "#F7F5F0",
+  gris: "#6B6560",
+  linea: "#E5E0D6",
 };
 
-// ── Layout constants (A4 portrait = 595×842 pt, padding 36 each side) ──────
-const CW = 595 - 36 - 36; // 523 pt — usable content width
+// Tamaño carta, el que se imprime en México
+const PW = 612;
+const PH = 792;
+const M = 34;
+export const ANCHO = PW - M * 2;
+export const MAPA_W = 214;
+export const MAPA_H = 140;
+const PIE = 74;
 
-// Page 1 image row
-const ROW_H = 158;
-const IMG_GAP = 5;
-const MAIN_W = Math.round((CW - IMG_GAP) * (2 / 3)); // ~345 pt
-const SEC_W = CW - MAIN_W - IMG_GAP;                  // ~173 pt
-const SEC_GAP = 5;
-const SEC_H = Math.floor((ROW_H - SEC_GAP) / 2);      // ~76 pt
-
-// Gallery page
-const GAL_GAP = 6;
-const GAL_W = Math.floor((CW - GAL_GAP) / 2); // ~258 pt
-const GAL_H = 155;
-
-const s = StyleSheet.create({
-  page: {
-    backgroundColor: C.white,
-    paddingTop: 24,
-    paddingBottom: 28,
-    paddingLeft: 36,
-    paddingRight: 36,
-    fontFamily: "Helvetica",
-    color: C.dark,
-    fontSize: 9,
-  },
-  accentBar: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 4,
-    backgroundColor: C.gold,
-  },
-
-  // ── HEADER ──────────────────────────────────────────────────────
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 10,
-    marginTop: 10,
-  },
-  headerLeft: { flexDirection: "column" },
-  logo: { width: 88, marginBottom: 5 },
-  companyName: { fontSize: 10, fontFamily: "Helvetica-Bold", color: C.dark, marginBottom: 2 },
-  headerSmall: { fontSize: 7.5, color: C.grayMid, marginBottom: 1 },
-
-  headerRight: { flexDirection: "column", alignItems: "flex-end" },
-  contactLabel: { fontSize: 6.5, color: C.gold, fontFamily: "Helvetica-Bold", marginBottom: 5 },
-  agentPhoto: { width: 48, height: 48, borderRadius: 24, marginBottom: 4, alignSelf: "flex-end" },
-  agentName: { fontSize: 9, fontFamily: "Helvetica-Bold", color: C.dark, textAlign: "right", marginBottom: 2 },
-
-  divider: { borderBottomWidth: 1, borderBottomColor: C.gold, marginBottom: 10 },
-
-  // ── TITLE ────────────────────────────────────────────────────────
-  titleBlock: { marginBottom: 8 },
-  operacion: { fontSize: 8, color: C.gold, fontFamily: "Helvetica-Bold", marginBottom: 3 },
-  titulo: { fontSize: 19, fontFamily: "Helvetica-Bold", color: C.dark, lineHeight: 1.2, marginBottom: 2 },
-  ubicacionText: { fontSize: 8, color: C.grayMid },
-
-  // ── PRICE ────────────────────────────────────────────────────────
-  priceBlock: {
-    backgroundColor: C.gray,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-    marginBottom: 10,
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  priceLabel: { fontSize: 7, color: C.gold, fontFamily: "Helvetica-Bold", marginRight: 10 },
-  priceValue: { fontSize: 17, fontFamily: "Helvetica-Bold", color: C.dark },
-
-  // ── SPECS GRID ───────────────────────────────────────────────────
-  specsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    borderTopWidth: 1,
-    borderTopColor: C.border,
-    borderLeftWidth: 1,
-    borderLeftColor: C.border,
-    marginBottom: 8,
-  },
-  specItem: {
-    width: "25%",
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    borderRightWidth: 1,
-    borderRightColor: C.border,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
-  },
-  specLabel: { fontSize: 6.5, color: C.gold, fontFamily: "Helvetica-Bold", marginBottom: 2 },
-  specValue: { fontSize: 11, fontFamily: "Helvetica-Bold", color: C.dark },
-
-  // ── SECONDARY ROW ────────────────────────────────────────────────
-  secondaryRow: { flexDirection: "row", marginBottom: 8 },
-  secChip: {
-    backgroundColor: C.gray,
-    paddingVertical: 3,
-    paddingHorizontal: 8,
-    marginRight: 8,
-    flexDirection: "row",
-  },
-  secLabel: { fontSize: 7, color: C.grayMid, marginRight: 4 },
-  secValue: { fontSize: 7, fontFamily: "Helvetica-Bold", color: C.dark },
-
-  // ── DESCRIPTION ──────────────────────────────────────────────────
-  sectionTitle: {
-    fontSize: 7,
-    color: C.gold,
-    fontFamily: "Helvetica-Bold",
-    marginBottom: 4,
-    marginTop: 6,
-  },
-  descText: { fontSize: 8.5, color: C.grayMid, lineHeight: 1.55 },
-
-  // ── AMENIDADES ───────────────────────────────────────────────────
-  amenidadesRow: { flexDirection: "row", flexWrap: "wrap", marginTop: 4 },
-  amenidadTag: {
-    backgroundColor: C.gray,
-    borderRadius: 2,
-    paddingVertical: 3,
-    paddingHorizontal: 7,
-    marginRight: 5,
-    marginBottom: 5,
-  },
-  amenidadText: { fontSize: 7.5, color: C.dark },
-
-  // ── GALLERY PAGE ─────────────────────────────────────────────────
-  galleryTitle: {
-    fontSize: 13,
-    fontFamily: "Helvetica-Bold",
-    color: C.dark,
-    marginBottom: 12,
-    marginTop: 10,
-  },
-});
+// ── Iconos (24×24) ──────────────────────────────────────────────────────────
+const ICONOS: Record<string, string> = {
+  recamara: "M3 18v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6 M3 16h18 M5 10V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3 M8 10V8.5h3V10 M13 10V8.5h3V10",
+  bano: "M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z M6 12V6a2 2 0 0 1 4 0 M7 19l-1 2 M17 19l1 2",
+  auto: "M4 16v-4l2-5h12l2 5v4z M4 12h16 M6 16v2 M18 16v2 M7 14h1.5 M15.5 14H17",
+  area: "M4 4h16v16H4z M4 9h3 M4 14h3 M9 20v-3 M14 20v-3",
+  terreno: "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5 M8 8h8v8H8z",
+  niveles: "M4 20h5v-5h5v-5h5V5 M4 20V15",
+  dato: "M6 4h12v16H6z M9 9h6 M9 13h6",
+  pin: "M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.500 7 12 7 12z M12 11.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z",
+};
+function iconoDe(label: string): string {
+  const l = label.toLowerCase();
+  if (/rec[aá]mara/.test(l)) return ICONOS.recamara;
+  if (/ba[ñn]o/.test(l)) return ICONOS.bano;
+  if (/estac|caj[oó]n/.test(l)) return ICONOS.auto;
+  if (/terreno|lote/.test(l)) return ICONOS.terreno;
+  if (/m²|superficie|const|[aá]rea/.test(l)) return ICONOS.area;
+  if (/nivel|planta/.test(l)) return ICONOS.niveles;
+  return ICONOS.dato;
+}
+const Icono = ({ d, size = 18, color = C.oro }: { d: string; size?: number; color?: string }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path d={d} stroke={color} strokeWidth={1.4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
 
 export interface FichaTecnicaDocProps {
   titulo: string;
   subtitulo: string;
   ubicacionTexto: string;
-  precio: string | null;
-  notaPrecio: string;
-  mostrarPrecio: boolean;
-  imagenPortada: string;
-  imagenes: string[];
+  ubicacionDescripcion: string | null;
+  etiquetaPrecio: string;
+  precio: string;
+  detallePrecio: string | null;
+  fotos: Foto[]; // la portada va primero
   specs: Array<{ label: string; valor: string }>;
   mantenimiento: string | null;
   folio: string;
   descripcion: string;
-  amenidades: string[] | null;
+  amenidades: string[];
+  pageUrl: string;
   qrDataUrl: string;
-  mapDataUrl: string | null;
+  mapa: Mapa | null;
   logoBase64: string;
   albertoBase64: string | null;
   incluirContacto: boolean;
 }
 
-export default function FichaTecnicaDoc({
-  titulo,
-  subtitulo,
-  ubicacionTexto,
-  precio,
-  notaPrecio,
-  mostrarPrecio,
-  imagenPortada,
-  imagenes,
-  specs,
-  mantenimiento,
-  folio,
-  descripcion,
-  amenidades,
-  qrDataUrl,
-  mapDataUrl,
-  logoBase64,
-  albertoBase64,
-  incluirContacto,
-}: FichaTecnicaDocProps) {
-  const secImg1 = imagenes[0] ?? null;
-  const secImg2 = imagenes[1] ?? null;
-  const galleryImages = imagenes.slice(2);
-  const galleryRows: [string, string | null][] = [];
-  for (let i = 0; i < galleryImages.length; i += 2) {
-    galleryRows.push([galleryImages[i], galleryImages[i + 1] ?? null]);
+const Titulito = ({ children }: { children: string }) => (
+  <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+    <View style={{ width: 14, height: 1.5, backgroundColor: C.oro, marginRight: 6 }} />
+    <Text style={{ fontFamily: "Titulo", fontWeight: 700, fontSize: 13.5, color: C.tinta }}>{children}</Text>
+  </View>
+);
+
+const Fila = ({ fila, gap }: { fila: { alto: number; fotos: Foto[] }; gap: number }) => (
+  <View style={{ flexDirection: "row", marginBottom: gap }} wrap={false}>
+    {fila.fotos.map((f, i) => (
+      // eslint-disable-next-line jsx-a11y/alt-text
+      <Image
+        key={i}
+        src={{ data: f.data, format: f.format }}
+        style={{ width: f.ratio * fila.alto, height: fila.alto, marginLeft: i ? gap : 0 }}
+      />
+    ))}
+  </View>
+);
+
+function MapaVista({ mapa }: { mapa: Mapa }) {
+  const r = mapa.radio;
+  return (
+    <View style={{ width: MAPA_W, height: MAPA_H, position: "relative", overflow: "hidden", borderRadius: 6 }}>
+      {mapa.tiles.map((t, i) => (
+        // eslint-disable-next-line jsx-a11y/alt-text
+        <Image
+          key={i}
+          src={{ data: t.data, format: "png" }}
+          style={{ position: "absolute", left: t.x, top: t.y, width: mapa.lado + 0.3, height: mapa.lado + 0.3 }}
+        />
+      ))}
+      {/* Velo crema para que el mapa combine con la ficha */}
+      <View style={{ position: "absolute", top: 0, left: 0, width: MAPA_W, height: MAPA_H, backgroundColor: "#EFE6CC", opacity: 0.22 }} />
+      <Svg width={MAPA_W} height={MAPA_H} style={{ position: "absolute", top: 0, left: 0 }}>
+        <Circle cx={MAPA_W / 2} cy={MAPA_H / 2} r={r} fill={C.oroClaro} fillOpacity={0.38} stroke={C.oro} strokeWidth={1.6} />
+      </Svg>
+      <View style={{ position: "absolute", right: 0, bottom: 0, backgroundColor: C.blanco, opacity: 0.9, paddingHorizontal: 4, paddingVertical: 1.5 }}>
+        <Text style={{ fontSize: 5, color: C.gris }}>© OpenStreetMap contributors</Text>
+      </View>
+    </View>
+  );
+}
+
+function FichaTecnicaDoc(p: FichaTecnicaDocProps) {
+  registrarFuentes();
+
+  // Primera página: la portada y las que hagan falta para llenar el ancho, completas.
+  // Se calcula cuánto espacio ocupa el texto y lo que sobra es para las fotos, de modo
+  // que los datos queden siempre en una sola hoja.
+  const conMapa = !!p.mapa;
+  const letrasPorLinea = conMapa || p.ubicacionDescripcion ? 73 : 128;
+  const renglones = p.descripcion.split("\n").reduce((n, r) => n + Math.max(1, Math.ceil(r.length / letrasPorLinea)), 0);
+  const altoTexto = p.descripcion ? 22 + renglones * 12.7 + (p.mantenimiento ? 18 : 0) : 0;
+  const altoUbic = (conMapa ? MAPA_H + 4 : 0) + 22 + Math.ceil((p.ubicacionDescripcion?.length ?? 0) / 58 + 0.5) * 9.6;
+  const filasSpecs = p.specs.length ? (p.specs.length <= 7 ? 1 : Math.ceil(p.specs.length / 4)) : 0;
+  const altoFilaAmen = (xs: string[]) => (Math.max(...xs.map((a) => Math.ceil(a.length / 27))) * 10.4) + 4;
+  let altoAmen = p.amenidades.length ? 34 : 0;
+  for (let i = 0; i < p.amenidades.length; i += 4) altoAmen += altoFilaAmen(p.amenidades.slice(i, i + 4));
+  const altoTitulo = 14 + 12 + Math.ceil(p.titulo.length / 36) * 25 + 15;
+  const ocupado =
+    (p.incluirContacto ? 62 + PIE : 36 + 26) + 12 + Math.max(altoTitulo, 74) + (filasSpecs ? 20 + filasSpecs * 50 : 0) + 14 + Math.max(altoTexto, altoUbic) + altoAmen;
+  const MAX_HERO = Math.max(130, Math.min(285, PH - ocupado - 2));
+  const gapHero = 3;
+  const enHero: Foto[] = [];
+  let suma = 0;
+  for (const f of p.fotos) {
+    if (enHero.length && (PW - gapHero * (enHero.length - 1)) / suma <= MAX_HERO) break;
+    enHero.push(f);
+    suma += f.ratio;
   }
+  const altoLleno = suma ? (PW - gapHero * (enHero.length - 1)) / suma : 0;
+  const altoHero = Math.min(altoLleno, MAX_HERO);
+  const resto = p.fotos.slice(enHero.length);
+  const filas = filasDeFotos(resto, ANCHO, 172, 6);
 
-  const priceText = mostrarPrecio && precio ? precio : notaPrecio;
+  const colMapa = p.mapa || p.ubicacionDescripcion;
+  const pie = (
+    <View
+      fixed
+      style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: p.incluirContacto ? PIE : 26, backgroundColor: p.incluirContacto ? C.tinta : C.blanco }}
+    >
+      {p.incluirContacto ? (
+        <>
+          <View style={{ height: 2.5, backgroundColor: C.oroClaro }} />
+          <View style={{ flex: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: M }}>
+            {p.albertoBase64 && (
+              // eslint-disable-next-line jsx-a11y/alt-text
+              <Image src={p.albertoBase64} style={{ width: 48, height: 48, borderRadius: 24, objectFit: "cover", border: `1.5pt solid ${C.oroClaro}`, marginRight: 12 }} />
+            )}
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: "Titulo", fontWeight: 700, fontSize: 15, color: C.blanco }}>Alberto Bárcenas</Text>
+              <Text style={{ fontSize: 7.5, color: C.oroClaro, marginTop: 1 }}>BLAV Bienes Raíces</Text>
+              <Text style={{ fontSize: 7.5, color: "#CFC8BC", marginTop: 3 }}>abarcenas@blav.com.mx   ·   blav.com.mx</Text>
+            </View>
+            <View style={{ alignItems: "flex-end", marginRight: 16 }}>
+              <Text style={{ fontSize: 7.5, color: "#CFC8BC", marginBottom: 2 }}>Agenda tu visita por WhatsApp</Text>
+              <Link src="https://wa.me/524428160850" style={{ textDecoration: "none" }}>
+                <Text style={{ fontWeight: 700, fontSize: 16, color: C.oroClaro }}>442 816 0850</Text>
+              </Link>
+            </View>
+            <Link src={p.pageUrl}>
+              <View style={{ backgroundColor: C.blanco, padding: 3, borderRadius: 4 }}>
+                {/* eslint-disable-next-line jsx-a11y/alt-text */}
+                <Image src={p.qrDataUrl} style={{ width: 46, height: 46 }} />
+              </View>
+            </Link>
+          </View>
+        </>
+      ) : (
+        <View style={{ marginHorizontal: M, borderTop: `0.75pt solid ${C.linea}`, paddingTop: 6 }}>
+          <Text style={{ fontSize: 6.5, color: C.gris }}>Información sujeta a cambio y disponibilidad.</Text>
+        </View>
+      )}
+    </View>
+  );
 
-  // Footer height estimate (used to reserve bottom space when incluirContacto=true)
-  const FOOTER_H = 80;
+  const pagina = { fontFamily: "Texto", fontSize: 9, color: C.tinta, backgroundColor: C.blanco, paddingBottom: p.incluirContacto ? PIE + 14 : 34 } as const;
 
   return (
-    <Document>
-      {/* ── PAGE 1: MAIN CONTENT ──────────────────────────────────── */}
-      <Page size="A4" style={s.page}>
-        <View style={s.accentBar} />
-
-        {/* HEADER — entirely absent when contacto=false */}
-        {incluirContacto && (
-          <View style={s.header}>
-            <View style={s.headerLeft}>
-              <Image src={logoBase64} style={s.logo} />
-              <Text style={s.companyName}>BLAV Bienes Raíces</Text>
-              <Text style={s.headerSmall}>Querétaro, Querétaro</Text>
-              <Text style={s.headerSmall}>abarcenas@blav.com.mx</Text>
-              <Text style={s.headerSmall}>+52 442 837 88 91</Text>
-            </View>
-
-            {albertoBase64 && (
-              <View style={s.headerRight}>
-                <Text style={s.contactLabel}>ASESOR INMOBILIARIO</Text>
-                <Image src={albertoBase64} style={s.agentPhoto} />
-                <Text style={s.agentName}>Alberto Bárcenas Guevara</Text>
-                <Text style={s.headerSmall}>abarcenas@blav.com.mx</Text>
-                <Text style={s.headerSmall}>+52 442 837 88 91</Text>
-              </View>
-            )}
+    <Document title={p.titulo} author={p.incluirContacto ? "BLAV Bienes Raíces" : undefined} language="es-MX">
+      <Page size={[PW, PH]} style={pagina}>
+        {/* Encabezado */}
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: M, height: p.incluirContacto ? 62 : 36 }}>
+          {p.incluirContacto ? (
+            // eslint-disable-next-line jsx-a11y/alt-text
+            <Image src={p.logoBase64} style={{ width: 112 }} />
+          ) : (
+            <Text style={{ fontFamily: "Titulo", fontWeight: 600, fontSize: 13, color: C.oro }}>Ficha técnica</Text>
+          )}
+          <View style={{ alignItems: "flex-end" }}>
+            {p.incluirContacto && <Text style={{ fontFamily: "Titulo", fontWeight: 600, fontSize: 13, color: C.oro }}>Ficha técnica</Text>}
+            <Text style={{ fontSize: 7, color: C.gris, marginTop: 1 }}>Folio {p.folio}</Text>
           </View>
-        )}
-
-        {incluirContacto && <View style={s.divider} />}
-
-        {/* TITLE */}
-        <View style={s.titleBlock}>
-          <Text style={s.operacion}>{subtitulo}</Text>
-          <Text style={s.titulo}>{titulo}</Text>
-          {ubicacionTexto ? <Text style={s.ubicacionText}>{ubicacionTexto}</Text> : null}
         </View>
 
-        {/* PRICE */}
-        <View style={s.priceBlock}>
-          <Text style={s.priceLabel}>PRECIO</Text>
-          <Text style={s.priceValue}>{priceText}</Text>
-        </View>
-
-        {/* IMAGES — objectFit:"contain" shows full image; gray bg provides letterbox color */}
-        {(imagenPortada || secImg1) && (
-          <View style={{ flexDirection: "row", marginBottom: 8 }}>
-            {imagenPortada && (
-              <View
-                style={{
-                  width: secImg1 ? MAIN_W : CW,
-                  height: ROW_H,
-                  backgroundColor: C.gray,
-                  marginRight: secImg1 ? IMG_GAP : 0,
-                }}
-              >
-                <Image
-                  src={imagenPortada}
-                  style={{ width: secImg1 ? MAIN_W : CW, height: ROW_H, objectFit: "contain" }}
-                />
-              </View>
-            )}
-            {secImg1 && (
-              <View style={{ flexDirection: "column" }}>
-                <View
-                  style={{
-                    width: SEC_W,
-                    height: SEC_H,
-                    backgroundColor: C.gray,
-                    marginBottom: secImg2 ? SEC_GAP : 0,
-                  }}
-                >
-                  <Image src={secImg1} style={{ width: SEC_W, height: SEC_H, objectFit: "contain" }} />
-                </View>
-                {secImg2 && (
-                  <View style={{ width: SEC_W, height: SEC_H, backgroundColor: C.gray }}>
-                    <Image src={secImg2} style={{ width: SEC_W, height: SEC_H, objectFit: "contain" }} />
-                  </View>
-                )}
-              </View>
-            )}
-          </View>
-        )}
-
-        {/* MAP */}
-        {mapDataUrl && (
-          <Image
-            src={mapDataUrl}
-            style={{ width: CW, height: 72, objectFit: "cover", marginBottom: 8 }}
-          />
-        )}
-
-        {/* SPECS */}
-        {specs.length > 0 && (
-          <View style={s.specsGrid}>
-            {specs.map(({ label, valor }) => (
-              <View key={label} style={s.specItem}>
-                <Text style={s.specLabel}>{label.toUpperCase()}</Text>
-                <Text style={s.specValue}>{valor}</Text>
-              </View>
+        {/* Fotos principales, completas */}
+        {enHero.length > 0 && (
+          <View style={{ flexDirection: "row", justifyContent: "center", height: altoHero, backgroundColor: C.crema }}>
+            {enHero.map((f, i) => (
+              // eslint-disable-next-line jsx-a11y/alt-text
+              <Image key={i} src={{ data: f.data, format: f.format }} style={{ width: f.ratio * altoHero, height: altoHero, marginLeft: i ? gapHero : 0 }} />
             ))}
           </View>
         )}
 
-        {/* SECONDARY ROW: mantenimiento + folio */}
-        <View style={s.secondaryRow}>
-          {mantenimiento && (
-            <View style={s.secChip}>
-              <Text style={s.secLabel}>MANT. MENSUAL</Text>
-              <Text style={s.secValue}>{mantenimiento}</Text>
-            </View>
-          )}
-          <View style={s.secChip}>
-            <Text style={s.secLabel}>FOLIO</Text>
-            <Text style={s.secValue}>{folio}</Text>
+        {/* Título y precio */}
+        <View style={{ flexDirection: "row", paddingHorizontal: M, marginTop: 14, alignItems: "flex-start" }}>
+          <View style={{ flex: 1, paddingRight: 18 }}>
+            <Text style={{ fontWeight: 700, fontSize: 7.5, color: C.oro, letterSpacing: 1.4 }}>{p.subtitulo}</Text>
+            <Text style={{ fontFamily: "Titulo", fontWeight: 700, fontSize: p.titulo.length > 60 ? 19 : 23, lineHeight: 1.08, marginTop: 3 }}>{p.titulo}</Text>
+            {p.ubicacionTexto ? (
+              <View style={{ flexDirection: "row", alignItems: "center", marginTop: 4 }}>
+                <Icono d={ICONOS.pin} size={10} />
+                <Text style={{ fontSize: 8.5, color: C.gris, marginLeft: 3 }}>{p.ubicacionTexto}</Text>
+              </View>
+            ) : null}
+          </View>
+          <View style={{ width: 184, backgroundColor: C.tinta, borderRadius: 6, paddingVertical: 10, paddingHorizontal: 14 }}>
+            <Text style={{ fontSize: 7, color: "#CFC8BC", letterSpacing: 1 }}>{p.etiquetaPrecio}</Text>
+            <Text style={{ fontWeight: 700, fontSize: p.precio.length > 16 ? 13 : 20, color: C.oroClaro, marginTop: 1 }}>{p.precio}</Text>
+            {p.detallePrecio ? <Text style={{ fontSize: 6.8, color: "#CFC8BC", marginTop: 2, lineHeight: 1.3 }}>{p.detallePrecio}</Text> : null}
           </View>
         </View>
 
-        {/* DESCRIPTION */}
-        {descripcion && (
-          <View>
-            <Text style={s.sectionTitle}>DESCRIPCIÓN</Text>
-            <Text style={s.descText}>{descripcion}</Text>
+        {/* Características */}
+        {p.specs.length > 0 && (
+          <View style={{ flexDirection: "row", flexWrap: "wrap", marginHorizontal: M, marginTop: 12, backgroundColor: C.crema, borderRadius: 6, paddingVertical: 4 }}>
+            {p.specs.map(({ label, valor }) => {
+              const porFila = p.specs.length <= 7 ? p.specs.length : 4;
+              return (
+                <View key={label} style={{ width: `${100 / porFila}%`, alignItems: "center", paddingVertical: 6, paddingHorizontal: 3 }}>
+                  <Icono d={iconoDe(label)} />
+                  <Text style={{ fontWeight: 700, fontSize: valor.length > 12 ? 8 : 11.5, marginTop: 3, textAlign: "center" }}>{valor}</Text>
+                  <Text style={{ fontSize: 6.5, color: C.gris, marginTop: 1, textAlign: "center" }}>{label}</Text>
+                </View>
+              );
+            })}
           </View>
         )}
 
-        {/* AMENIDADES */}
-        {amenidades && amenidades.length > 0 && (
-          <View>
-            <Text style={s.sectionTitle}>DATOS COMPLEMENTARIOS</Text>
-            <View style={s.amenidadesRow}>
-              {amenidades.map((a) => (
-                <View key={a} style={s.amenidadTag}>
-                  <Text style={s.amenidadText}>{a}</Text>
+        {/* Descripción y mapa */}
+        <View style={{ flexDirection: "row", paddingHorizontal: M, marginTop: 14 }}>
+          <View style={{ flex: 1, paddingRight: colMapa ? 18 : 0 }}>
+            {p.descripcion ? (
+              <>
+                <Titulito>Sobre la propiedad</Titulito>
+                <Text style={{ fontSize: 8.4, color: "#4A443D", lineHeight: 1.5 }}>{p.descripcion}</Text>
+              </>
+            ) : null}
+            {p.mantenimiento ? (
+              <Text style={{ fontSize: 8, marginTop: 6 }}>
+                <Text style={{ fontWeight: 700 }}>Mantenimiento: </Text>
+                {p.mantenimiento}
+              </Text>
+            ) : null}
+          </View>
+          {colMapa ? (
+            <View style={{ width: MAPA_W }}>
+              <Titulito>Ubicación</Titulito>
+              {p.mapa && <MapaVista mapa={p.mapa} />}
+              <Text style={{ fontSize: 7, color: C.gris, marginTop: 4, lineHeight: 1.35 }}>
+                {[p.ubicacionDescripcion, p.mapa ? "Ubicación aproximada." : null].filter(Boolean).join(" ")}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        {/* Amenidades */}
+        {p.amenidades.length > 0 && (
+          <View style={{ paddingHorizontal: M, marginTop: 12 }} wrap={false}>
+            <Titulito>Amenidades</Titulito>
+            <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+              {p.amenidades.map((a, i) => (
+                <View key={i} style={{ width: "25%", flexDirection: "row", alignItems: "flex-start", paddingRight: 6, marginBottom: 4 }}>
+                  <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: C.oroClaro, marginTop: 3.2, marginRight: 5 }} />
+                  <Text style={{ flex: 1, fontSize: 7.6, color: "#4A443D" }}>{a}</Text>
                 </View>
               ))}
             </View>
           </View>
         )}
-
-        {/* Reserve bottom space so content never overlaps the absolute footer */}
-        {incluirContacto && <View style={{ height: FOOTER_H }} />}
-
-        {/* FOOTER — absolutely positioned at page bottom; never flows to a new page */}
-        {incluirContacto && (
-          <View
-            style={{
-              position: "absolute",
-              bottom: 28,
-              left: 36,
-              right: 36,
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "flex-end",
-              paddingTop: 6,
-              borderTopWidth: 1,
-              borderTopColor: C.border,
-            }}
-          >
-            <View style={{ alignItems: "center" }}>
-              <Image src={qrDataUrl} style={{ width: 56, height: 56, marginBottom: 3 }} />
-              <Text style={{ fontSize: 6.5, color: C.grayMid, textAlign: "center" }}>
-                Escanea para ver en línea
-              </Text>
-            </View>
-            <Text style={{ fontSize: 7, color: C.grayMid, textAlign: "right" }}>
-              www.blav.com.mx
-            </Text>
-          </View>
-        )}
+        {pie}
       </Page>
 
-      {/* ── GALLERY PAGE ─────────────────────────────────────────────── */}
-      {galleryRows.length > 0 && (
-        <Page size="A4" style={s.page}>
-          <View style={s.accentBar} />
-          <Text style={s.galleryTitle}>Galería de imágenes</Text>
-          {galleryRows.map(([left, right], rowIdx) => (
-            <View
-              key={rowIdx}
-              style={{ flexDirection: "row", marginBottom: GAL_GAP }}
-            >
-              <View
-                style={{
-                  width: GAL_W,
-                  height: GAL_H,
-                  backgroundColor: C.gray,
-                  marginRight: right ? GAL_GAP : 0,
-                }}
-              >
-                <Image src={left} style={{ width: GAL_W, height: GAL_H, objectFit: "contain" }} />
-              </View>
-              {right && (
-                <View style={{ width: GAL_W, height: GAL_H, backgroundColor: C.gray }}>
-                  <Image src={right} style={{ width: GAL_W, height: GAL_H, objectFit: "contain" }} />
-                </View>
-              )}
-            </View>
+      {filas.length > 0 && (
+        <Page size={[PW, PH]} style={{ ...pagina, paddingHorizontal: M, paddingTop: 26 }}>
+          <View fixed style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", borderBottom: `0.75pt solid ${C.linea}`, paddingBottom: 7, marginBottom: 12 }}>
+            <Text style={{ fontFamily: "Titulo", fontWeight: 700, fontSize: 18 }}>Galería</Text>
+            <Text style={{ fontSize: 7.5, color: C.gris }}>{p.titulo}</Text>
+          </View>
+          {filas.map((f, i) => (
+            <Fila key={i} fila={f} gap={6} />
           ))}
+          {pie}
         </Page>
       )}
     </Document>
   );
 }
+
+export default FichaTecnicaDoc;
 
 export function createFichaTecnicaElement(props: FichaTecnicaDocProps) {
   return React.createElement(FichaTecnicaDoc, props);
