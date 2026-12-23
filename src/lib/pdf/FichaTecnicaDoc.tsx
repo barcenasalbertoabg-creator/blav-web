@@ -161,7 +161,7 @@ function FichaTecnicaDoc(p: FichaTecnicaDocProps) {
   const altoTitulo = 14 + 12 + Math.ceil(p.titulo.length / 36) * 25 + 15;
   const ocupado =
     (p.incluirContacto ? 62 + PIE : 36 + 26) + 12 + Math.max(altoTitulo, 74) + (filasSpecs ? 20 + filasSpecs * 50 : 0) + 14 + Math.max(altoTexto, altoUbic) + altoAmen;
-  const MAX_HERO = Math.max(130, Math.min(285, PH - ocupado - 2));
+  const MAX_HERO = Math.max(130, Math.min(285, PH - ocupado - 20));
   const gapHero = 3;
   const enHero: Foto[] = [];
   let suma = 0;
