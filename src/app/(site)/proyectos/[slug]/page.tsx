@@ -213,7 +213,7 @@ export default async function ProyectoPage({ params }: Props) {
                   <h3 className="font-display text-sm font-semibold text-blav-black mb-4">
                     Ficha técnica
                   </h3>
-                  <FichaTecnicaButton tipo="proyecto" slug={project.slug} />
+                  <FichaTecnicaButton tipo="proyecto" slug={project.slug} titulo={project.nombre} />
                 </div>
               </AnimatedSection>
             </div>

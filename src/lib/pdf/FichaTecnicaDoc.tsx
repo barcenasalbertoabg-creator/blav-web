@@ -189,7 +189,7 @@ function FichaTecnicaDoc(p: FichaTecnicaDocProps) {
           <View style={{ flex: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: M }}>
             {p.albertoBase64 && (
               // eslint-disable-next-line jsx-a11y/alt-text
-              <Image src={p.albertoBase64} style={{ width: 48, height: 48, borderRadius: 24, objectFit: "cover", border: `1.5pt solid ${C.oroClaro}`, marginRight: 12 }} />
+              <Image src={p.albertoBase64} style={{ width: 52, height: 52, borderRadius: 26, objectFit: "cover", border: `1.5pt solid ${C.oroClaro}`, marginRight: 12 }} />
             )}
             <View style={{ flex: 1 }}>
               <Text style={{ fontFamily: "Titulo", fontWeight: 700, fontSize: 15, color: C.blanco }}>Alberto Bárcenas</Text>

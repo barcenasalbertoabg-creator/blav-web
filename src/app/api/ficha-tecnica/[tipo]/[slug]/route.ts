@@ -157,7 +157,7 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
 
   // ── Static assets ────────────────────────────────────────────────
   const logoBase64 = imgToBase64("logo-blav.png");
-  const albertoBase64 = incluirContacto ? imgToBase64("alberto-barcenas.png") : null;
+  const albertoBase64 = incluirContacto ? imgToBase64("alberto-ficha.jpg") : null;
 
   // ── QR code ──────────────────────────────────────────────────────
   const pageUrl =
@@ -268,7 +268,7 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
     return new NextResponse(new Uint8Array(pdfBuffer as Buffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `${enApp ? "inline" : "attachment"}; filename="${incluirContacto ? "Ficha-BLAV" : "Ficha"}-${slug}.pdf"`,
+        "Content-Disposition": `${enApp || req.nextUrl.searchParams.get("ver") === "1" ? "inline" : "attachment"}; filename="${incluirContacto ? "Ficha-BLAV" : "Ficha"}-${slug}.pdf"`,
         "Cache-Control": "no-store",
       },
     });

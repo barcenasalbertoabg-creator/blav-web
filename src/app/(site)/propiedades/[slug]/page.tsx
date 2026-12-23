@@ -165,6 +165,9 @@ export default async function PropiedadPage({ params }: Props) {
             </p>
           )}
           <p className="font-sans text-white/50 text-xs mt-2">{seo.variantes.join(" · ")}</p>
+          <div className="mt-5">
+            <FichaTecnicaButton tipo="propiedad" slug={p.slug} titulo={p.titulo} variante="hero" />
+          </div>
           {landing && (
             <a href={`/${landing.slug}`} className="inline-block mt-3 font-sans text-xs text-gold underline underline-offset-4">
               Ver más: {landing.h1.toLowerCase()}
@@ -351,7 +354,7 @@ export default async function PropiedadPage({ params }: Props) {
                   <h3 className="font-display text-sm font-semibold text-blav-black mb-4">
                     Ficha técnica
                   </h3>
-                  <FichaTecnicaButton tipo="propiedad" slug={p.slug} />
+                  <FichaTecnicaButton tipo="propiedad" slug={p.slug} titulo={p.titulo} />
                 </div>
               </AnimatedSection>
             </div>

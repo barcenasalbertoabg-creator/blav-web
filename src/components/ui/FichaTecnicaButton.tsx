@@ -1,61 +1,154 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 interface Props {
   tipo: "propiedad" | "proyecto";
   slug: string;
+  titulo: string;
+  /** "hero": botón blanco sobre la foto principal. "lateral": botón dorado de la columna. */
+  variante?: "hero" | "lateral";
 }
 
-// Es un enlace directo al PDF, no un fetch + blob: en iPhone y en los navegadores
-// internos de Facebook e Instagram las descargas por blob no funcionan.
-export default function FichaTecnicaButton({ tipo, slug }: Props) {
-  const [incluirContacto, setIncluirContacto] = useState(true);
-  const [preparando, setPreparando] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+const IconoPdf = () => (
+  <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current shrink-0" aria-hidden="true">
+    <path d="M12 16l-5-5h3V4h4v7h3l-5 5zM5 18h14v2H5z" />
+  </svg>
+);
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
+const opcion =
+  "w-full flex items-center gap-4 border border-blav-gray px-4 py-4 text-left hover:border-gold transition-colors disabled:opacity-60";
+
+/**
+ * Botón de la ficha en PDF. Abre un panel con las formas de llevársela:
+ * compartir el archivo (menú del celular), mandar el enlace por WhatsApp o guardarlo.
+ * El PDF se prepara al abrir el panel: en iPhone, compartir solo funciona si el
+ * archivo ya está listo en el momento de tocar el botón.
+ */
+export default function FichaTecnicaButton({ tipo, slug, titulo, variante = "lateral" }: Props) {
+  const [abierto, setAbierto] = useState(false);
+  const [conDatos, setConDatos] = useState(true);
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [puedeCompartir, setPuedeCompartir] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const cerrarRef = useRef<HTMLButtonElement>(null);
+
+  const url = `/api/ficha-tecnica/${tipo}/${slug}?contacto=${conDatos}`;
+  const enlace = `https://blav.com.mx/ficha/${tipo === "proyecto" ? "proyecto/" : ""}${slug}${conDatos ? "" : "?contacto=false"}`;
+  const nombre = `${conDatos ? "Ficha-BLAV" : "Ficha"}-${slug}.pdf`;
+  const waUrl = `https://wa.me/?text=${encodeURIComponent(`Te comparto la ficha de ${titulo}: ${enlace}`)}`;
+
+  useEffect(() => {
+    try {
+      const prueba = new File(["x"], "x.pdf", { type: "application/pdf" });
+      setPuedeCompartir(!!navigator.canShare?.({ files: [prueba] }));
+    } catch {
+      setPuedeCompartir(false);
+    }
   }, []);
 
-  function alTocar(e: React.MouseEvent) {
-    if (preparando) {
-      e.preventDefault();
-      return;
+  useEffect(() => {
+    if (!abierto || !puedeCompartir) return;
+    const c = new AbortController();
+    setArchivo(null);
+    fetch(url, { signal: c.signal })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => setArchivo(new File([b], nombre, { type: "application/pdf" })))
+      .catch(() => {
+        if (!c.signal.aborted) setPuedeCompartir(false);
+      });
+    return () => c.abort();
+  }, [abierto, puedeCompartir, url, nombre]);
+
+  const cerrar = useCallback(() => {
+    setAbierto(false);
+    setAviso("");
+  }, []);
+
+  useEffect(() => {
+    if (!abierto) return;
+    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", alTeclear);
+    cerrarRef.current?.focus();
+    return () => {
+      document.body.style.overflow = antes;
+      document.removeEventListener("keydown", alTeclear);
+    };
+  }, [abierto, cerrar]);
+
+  async function compartir() {
+    if (!archivo) return;
+    try {
+      await navigator.share({ files: [archivo], title: titulo });
+      cerrar();
+    } catch (e) {
+      // Cerrar el menú del celular sin elegir nada no es un error.
+      if ((e as Error).name !== "AbortError") setAviso("No se pudo compartir. Usa el enlace por WhatsApp o guárdala.");
     }
-    setPreparando(true);
-    timer.current = setTimeout(() => setPreparando(false), 7000);
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <label className="flex items-center gap-2 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          checked={incluirContacto}
-          onChange={(e) => setIncluirContacto(e.target.checked)}
-          className="w-4 h-4 accent-gold"
-        />
-        <span className="font-sans text-sm text-blav-grayMid">
-          Incluir datos de contacto del asesor
-        </span>
-      </label>
-
-      <a
-        href={`/api/ficha-tecnica/${tipo}/${slug}?contacto=${incluirContacto}`}
-        onClick={alTocar}
-        rel="nofollow"
-        className={`btn-outline-gold inline-flex items-center gap-2 ${preparando ? "opacity-60" : ""}`}
+    <>
+      <button
+        type="button"
+        onClick={() => setAbierto(true)}
+        className={variante === "hero" ? "btn-outline-white" : "btn-outline-gold w-full justify-center"}
       >
-        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-current" aria-hidden="true">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 2l5 5h-5V4zM8 18v-2h8v2H8zm0-4v-2h8v2H8zm0-4V8h4v2H8z" />
-        </svg>
-        {preparando ? "Preparando tu PDF…" : "Descargar ficha técnica (PDF)"}
-      </a>
+        <IconoPdf />
+        Descargar ficha
+      </button>
 
-      <p className="font-sans text-xs text-blav-grayMid" aria-live="polite">
-        {preparando ? "Tarda unos segundos. No cierres esta página." : ""}
-      </p>
-    </div>
+      {abierto &&
+        createPortal(
+          <div className="fixed inset-0 z-[10000] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label="Descargar o compartir la ficha">
+            <div className="absolute inset-0 bg-black/60" onClick={cerrar} />
+            <div className="relative w-full sm:max-w-md bg-white px-5 pt-5 pb-8 sm:pb-6 rounded-t-2xl sm:rounded-2xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-start justify-between gap-4 mb-1">
+                <p className="font-display text-2xl font-semibold text-blav-black">Ficha en PDF</p>
+                <button ref={cerrarRef} type="button" onClick={cerrar} aria-label="Cerrar" className="w-10 h-10 -mt-1 -mr-2 text-2xl leading-none text-blav-grayMid">
+                  ×
+                </button>
+              </div>
+              <p className="font-sans text-sm text-blav-grayMid mb-4">{titulo}</p>
+
+              <div className="flex flex-col gap-3">
+                {puedeCompartir && (
+                  <button type="button" onClick={compartir} disabled={!archivo} className={opcion}>
+                    <span className="text-2xl" aria-hidden="true">📤</span>
+                    <span>
+                      <span className="block font-sans text-base font-medium text-blav-black">{archivo ? "Enviar el PDF" : "Preparando el PDF…"}</span>
+                      <span className="block font-sans text-xs text-blav-grayMid">{archivo ? "WhatsApp, correo, guardar en Archivos y más" : "Tarda unos segundos"}</span>
+                    </span>
+                  </button>
+                )}
+                <a href={waUrl} target="_blank" rel="noopener noreferrer" className={opcion}>
+                  <span className="text-2xl" aria-hidden="true">💬</span>
+                  <span>
+                    <span className="block font-sans text-base font-medium text-blav-black">Mandar el enlace por WhatsApp</span>
+                    <span className="block font-sans text-xs text-blav-grayMid">Quien lo reciba abre la ficha con un toque</span>
+                  </span>
+                </a>
+                <a href={url} rel="nofollow" onClick={() => setAviso("Preparando tu PDF… tarda unos segundos. No cierres la página.")} className={opcion}>
+                  <span className="text-2xl" aria-hidden="true">⬇️</span>
+                  <span>
+                    <span className="block font-sans text-base font-medium text-blav-black">Guardar en este dispositivo</span>
+                    <span className="block font-sans text-xs text-blav-grayMid">Se queda en tus descargas</span>
+                  </span>
+                </a>
+              </div>
+
+              <label className="flex items-center gap-3 cursor-pointer select-none mt-5">
+                <input type="checkbox" checked={conDatos} onChange={(e) => setConDatos(e.target.checked)} className="w-5 h-5 accent-gold" />
+                <span className="font-sans text-sm text-blav-grayMid">Incluir datos de contacto del asesor</span>
+              </label>
+              <p className="font-sans text-xs text-blav-grayMid mt-3 min-h-[1rem]" aria-live="polite">{aviso}</p>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
