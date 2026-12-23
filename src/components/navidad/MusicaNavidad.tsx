@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useEnTemporada } from "@/lib/temporada";
 
 const CLAVE_APAGADA = "blav-musica-navidad-apagada";
-// El volumen va bajado DENTRO del mp3 (-22 dB): iPhone y iPad ignoran audio.volume.
+// El volumen va bajado DENTRO del mp3 (unos -43 LUFS, sin agudos): iPhone y iPad ignoran audio.volume.
 // Para subirla o bajarla más, regenerar el archivo con otro nombre, no cambiar este valor.
 const VOLUMEN = 1;
 
@@ -88,7 +88,7 @@ export default function MusicaNavidad() {
     <>
       <audio
         ref={audioRef}
-        src="/audio/navidad_blav_suave.mp3"
+        src="/audio/navidad_blav_acogedora.mp3"
         preload="none"
         loop
         onPlay={() => {
