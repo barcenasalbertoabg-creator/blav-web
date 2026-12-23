@@ -89,7 +89,7 @@ export interface FichaTecnicaDocProps {
   specs: Array<{ label: string; valor: string }>;
   mantenimiento: string | null;
   folio: string;
-  descripcion: string;
+  descripcion: Array<{ texto: string; titulo: boolean }>;
   amenidades: string[];
   pageUrl: string;
   qrDataUrl: string;
@@ -97,6 +97,8 @@ export interface FichaTecnicaDocProps {
   logoBase64: string;
   albertoBase64: string | null;
   incluirContacto: boolean;
+  ajuste?: number; // puntos que se le quitan a las fotos si los datos no cupieron
+  alMedir?: (hojasDeDatos: number) => void;
 }
 
 const Titulito = ({ children }: { children: string }) => (
@@ -150,9 +152,11 @@ function FichaTecnicaDoc(p: FichaTecnicaDocProps) {
   // Se calcula cuánto espacio ocupa el texto y lo que sobra es para las fotos, de modo
   // que los datos queden siempre en una sola hoja.
   const conMapa = !!p.mapa;
-  const letrasPorLinea = conMapa || p.ubicacionDescripcion ? 73 : 128;
-  const renglones = p.descripcion.split("\n").reduce((n, r) => n + Math.max(1, Math.ceil(r.length / letrasPorLinea)), 0);
-  const altoTexto = p.descripcion ? 22 + renglones * 12.7 + (p.mantenimiento ? 18 : 0) : 0;
+  const letrasPorLinea = conMapa || p.ubicacionDescripcion ? 74 : 126;
+  const hayTexto = p.descripcion.length > 0;
+  const altoTexto = hayTexto
+    ? 22 + p.descripcion.reduce((n, r) => n + Math.ceil(r.texto.length / letrasPorLinea) * 12.6 + (r.titulo ? 4 : 0), 0) + (p.mantenimiento ? 18 : 0)
+    : 0;
   const altoUbic = (conMapa ? MAPA_H + 4 : 0) + 22 + Math.ceil((p.ubicacionDescripcion?.length ?? 0) / 58 + 0.5) * 9.6;
   const filasSpecs = p.specs.length ? (p.specs.length <= 7 ? 1 : Math.ceil(p.specs.length / 4)) : 0;
   const altoFilaAmen = (xs: string[]) => (Math.max(...xs.map((a) => Math.ceil(a.length / 27))) * 10.4) + 4;
@@ -161,16 +165,14 @@ function FichaTecnicaDoc(p: FichaTecnicaDocProps) {
   const altoTitulo = 14 + 12 + Math.ceil(p.titulo.length / 36) * 25 + 15;
   const ocupado =
     (p.incluirContacto ? 62 + PIE : 36 + 26) + 12 + Math.max(altoTitulo, 74) + (filasSpecs ? 20 + filasSpecs * 50 : 0) + 14 + Math.max(altoTexto, altoUbic) + altoAmen;
-  const MAX_HERO = Math.max(130, Math.min(285, PH - ocupado - 20));
+  const MAX_HERO = Math.max(130, Math.min(285, PH - ocupado - 14 - (p.ajuste ?? 0)));
   const gapHero = 3;
-  const enHero: Foto[] = [];
-  let suma = 0;
-  for (const f of p.fotos) {
-    if (enHero.length && (PW - gapHero * (enHero.length - 1)) / suma <= MAX_HERO) break;
-    enHero.push(f);
-    suma += f.ratio;
-  }
-  const altoLleno = suma ? (PW - gapHero * (enHero.length - 1)) / suma : 0;
+  // Hasta cuatro fotos: más se verían como tiritas.
+  const altoCon = (n: number) => (PW - gapHero * (n - 1)) / p.fotos.slice(0, n).reduce((t, f) => t + f.ratio, 0);
+  let nHero = Math.min(1, p.fotos.length);
+  while (nHero > 0 && nHero < Math.min(4, p.fotos.length) && altoCon(nHero) > MAX_HERO) nHero++;
+  const enHero = p.fotos.slice(0, nHero);
+  const altoLleno = nHero ? altoCon(nHero) : 0;
   const altoHero = Math.min(altoLleno, MAX_HERO);
   const resto = p.fotos.slice(enHero.length);
   const filas = filasDeFotos(resto, ANCHO, 172, 6);
@@ -232,6 +234,14 @@ function FichaTecnicaDoc(p: FichaTecnicaDocProps) {
           <View style={{ alignItems: "flex-end" }}>
             {p.incluirContacto && <Text style={{ fontFamily: "Titulo", fontWeight: 600, fontSize: 13, color: C.oro }}>Ficha técnica</Text>}
             <Text style={{ fontSize: 7, color: C.gris, marginTop: 1 }}>Folio {p.folio}</Text>
+            <Text
+              fixed
+              style={{ fontSize: 1, color: C.blanco }}
+              render={({ subPageTotalPages }) => {
+                if (subPageTotalPages) p.alMedir?.(subPageTotalPages);
+                return "";
+              }}
+            />
           </View>
         </View>
 
@@ -283,10 +293,17 @@ function FichaTecnicaDoc(p: FichaTecnicaDocProps) {
         {/* Descripción y mapa */}
         <View style={{ flexDirection: "row", paddingHorizontal: M, marginTop: 14 }}>
           <View style={{ flex: 1, paddingRight: colMapa ? 18 : 0 }}>
-            {p.descripcion ? (
+            {hayTexto ? (
               <>
                 <Titulito>Sobre la propiedad</Titulito>
-                <Text style={{ fontSize: 8.4, color: "#4A443D", lineHeight: 1.5 }}>{p.descripcion}</Text>
+                {p.descripcion.map((d, i) => (
+                  <Text
+                    key={i}
+                    style={{ fontSize: 8.4, lineHeight: 1.5, color: d.titulo ? C.tinta : "#4A443D", fontWeight: d.titulo ? 700 : 400, marginTop: d.titulo && i ? 4 : 0 }}
+                  >
+                    {d.texto}
+                  </Text>
+                ))}
               </>
             ) : null}
             {p.mantenimiento ? (

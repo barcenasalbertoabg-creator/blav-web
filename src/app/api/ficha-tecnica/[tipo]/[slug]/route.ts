@@ -8,7 +8,6 @@ import { getProjectBySlug } from "@/lib/projects";
 import {
   generarFolio,
   extractCoordsFromMapsUrl,
-  portableTextToPlain,
   formatPrecio,
 } from "@/lib/pdf/utils";
 import { createFichaTecnicaElement, MAPA_W, MAPA_H, type FichaTecnicaDocProps } from "@/lib/pdf/FichaTecnicaDoc";
@@ -52,6 +51,49 @@ function limpiar(t: string): string {
     .trim();
 }
 
+type Renglon = { texto: string; titulo: boolean };
+
+/**
+ * Prepara la descripción para la ficha: distingue subtítulos, quita la sección de
+ * amenidades cuando ya salen en su propia lista y corta por renglones completos.
+ */
+function renglones(desc: PortableTextBlock[] | string | null | undefined, sinAmenidades: boolean, letras: number, maxLineas: number): Renglon[] {
+  const crudos: Renglon[] = (
+    typeof desc === "string"
+      ? desc.split("\n").map((t) => ({ texto: t, titulo: false }))
+      : (desc ?? [])
+          .filter((b) => b._type === "block")
+          .flatMap((b) => {
+            const estilo = (b as { style?: string }).style ?? "normal";
+            return b.children.map((c) => c.text).join("").split("\n").map((t) => ({ texto: t, titulo: /^h\d/.test(estilo) }));
+          })
+  )
+    .map((r) => ({ ...r, texto: limpiar(r.texto).replace(/^[•\-–✓*]\s*/, "") }))
+    .filter((r) => r.texto);
+  const conTitulos = crudos.map((r, i) => ({
+    ...r,
+    titulo: r.titulo || (i > 0 && i < crudos.length - 1 && r.texto.length < 34 && /^(distribuci[oó]n|ideal para|amenidades|ubicaci[oó]n|requisitos|caracter[ií]sticas|incluye|cerca de|planta (alta|baja)|exterior(es)?|lo mejor|detalles|condiciones|precios?|servicios|equipamiento)[^.]*:?$/i.test(r.texto)),
+  }));
+  const salida: Renglon[] = [];
+  let saltando = false;
+  let lineas = 0;
+  for (const r of conTitulos) {
+    if (r.titulo) saltando = sinAmenidades && /amenidad/i.test(r.texto);
+    if (saltando) continue;
+    const alto = Math.ceil(r.texto.length / letras);
+    if (lineas + alto > maxLineas) {
+      const cabe = (maxLineas - lineas) * letras;
+      const corto = !r.titulo && cabe > 90 ? acortar(r.texto, cabe) : "";
+      if (corto) salida.push({ texto: corto, titulo: false });
+      break;
+    }
+    lineas += alto;
+    salida.push({ ...r, texto: r.titulo ? r.texto.replace(/:$/, "") : r.texto });
+  }
+  while (salida.length && salida[salida.length - 1].titulo) salida.pop();
+  return salida;
+}
+
 /** Acorta sin partir frases: corta en el último punto que quepa. */
 function acortar(t: string, max: number): string {
   if (t.length <= max) return t;
@@ -64,7 +106,7 @@ function acortar(t: string, max: number): string {
 async function bajarFotos(urls: string[]): Promise<Foto[]> {
   const unicas = Array.from(new Set(urls.filter(Boolean))).slice(0, MAX_FOTOS);
   // Las primeras salen grandes en la portada; el resto, en la galería.
-  const fotos = await Promise.all(unicas.map((u, i) => bajarFoto(u, i < 3 ? 1100 : 760)));
+  const fotos = await Promise.all(unicas.map((u, i) => bajarFoto(u, i < 4 ? 820 : 560)));
   return fotos.filter((f): f is Foto => !!f);
 }
 
@@ -123,18 +165,23 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
     coords ? armarMapa(coords.lat, coords.lng, MAPA_W, MAPA_H) : Promise.resolve(null),
   ]);
 
-  const descripcion = acortar(
-    limpiar(portableTextToPlain(docData.descripcion_larga as PortableTextBlock[] | string | null)),
-    mapa ? 760 : 1000,
+  const amenidades = (docData.amenidades ?? []).map(limpiar).filter(Boolean).slice(0, 16);
+  const descripcion = renglones(
+    docData.descripcion_larga as PortableTextBlock[] | string | null,
+    amenidades.length > 0,
+    mapa || docData.ubicacion?.descripcion ? 74 : 126,
+    mapa ? 14 : 12,
   );
+  const zona = docData.ubicacion?.zona ?? "";
+  const ciudad = docData.ubicacion?.ciudad ?? "";
   const comunes = {
-    ubicacionTexto: [docData.ubicacion?.zona, docData.ubicacion?.ciudad].filter(Boolean).join(" · "),
+    ubicacionTexto: [zona, zona.toLowerCase().includes(ciudad.toLowerCase()) ? "" : ciudad].filter(Boolean).join(" · ").replace(/ \/ /g, " · "),
     ubicacionDescripcion: docData.ubicacion?.descripcion ? acortar(limpiar(docData.ubicacion.descripcion), 170) : null,
     fotos,
     mapa,
     folio: generarFolio(slug),
     descripcion,
-    amenidades: (docData.amenidades ?? []).map(limpiar).filter(Boolean).slice(0, 16),
+    amenidades,
     pageUrl,
     qrDataUrl,
     logoBase64,
@@ -204,7 +251,11 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
   // ── Render ───────────────────────────────────────────────────────
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const pdfBuffer = await renderToBuffer(createFichaTecnicaElement(docProps) as any);
+    const armar = (ajuste: number) => renderToBuffer(createFichaTecnicaElement({ ...docProps, ajuste, alMedir: (n) => (hojas = n) }) as any);
+    let hojas = 1;
+    let pdfBuffer = await armar(0);
+    // Si los datos se pasaron a otra hoja, se achican las fotos y se arma de nuevo.
+    if (hojas > 1) pdfBuffer = await armar(60);
     return new NextResponse(new Uint8Array(pdfBuffer as Buffer), {
       headers: {
         "Content-Type": "application/pdf",
