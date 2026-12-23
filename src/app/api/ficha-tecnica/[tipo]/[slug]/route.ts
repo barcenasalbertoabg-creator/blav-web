@@ -265,10 +265,13 @@ export async function GET(req: NextRequest, { params }: { params: Params }) {
     let pdfBuffer = await armar(0);
     // Si los datos se pasaron a otra hoja, se achican las fotos y se arma de nuevo.
     if (hojas > 1) pdfBuffer = await armar(60);
+    // Los enlaces /ficha/… que se mandan por WhatsApp se abren en pantalla. Según dónde corra,
+    // Next entrega aquí la dirección original o la reescrita, por eso se revisan las dos.
+    const verEnPantalla = enApp || req.nextUrl.pathname.startsWith("/ficha/") || req.nextUrl.searchParams.get("ver") === "1";
     return new NextResponse(new Uint8Array(pdfBuffer as Buffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `${enApp || req.nextUrl.searchParams.get("ver") === "1" ? "inline" : "attachment"}; filename="${incluirContacto ? "Ficha-BLAV" : "Ficha"}-${slug}.pdf"`,
+        "Content-Disposition": `${verEnPantalla ? "inline" : "attachment"}; filename="${incluirContacto ? "Ficha-BLAV" : "Ficha"}-${slug}.pdf"`,
         "Cache-Control": "no-store",
       },
     });
